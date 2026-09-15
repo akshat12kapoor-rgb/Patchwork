@@ -288,7 +288,7 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
 <main class="doc">
 
   <header class="masthead">
-    <p class="eyebrow">System design &middot; v0.3 &middot; M0&ndash;M2 built</p>
+    <p class="eyebrow">System design &middot; v0.4 &middot; M0&ndash;M3 built</p>
     <h1>Patchwork <span>/ GitHub triage agent</span></h1>
     <p class="deck">Ingests issues, searches the repository, reads the code, groups duplicates, and returns a reproducible bug summary that cites real file spans at a pinned commit.</p>
   </header>
@@ -539,6 +539,10 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
     </ol>
 
     <p>Stage boundaries are checkpoints. Each writes a <code>steps</code> row with its inputs, outputs, prompt hash, model id, token counts, and latency, so a failed run resumes from the last good stage and a puzzling report can be re-run stage-by-stage against recorded tool responses.</p>
+    <p>S4 sits behind a synthesizer protocol with two implementations: one rule-based, which reports what retrieval found and nothing more, and one model-backed. S5 verifies both identically, and that is the point &mdash; grounding is enforced by the pipeline, never trusted to the thing that wrote the claims. The rule-based path is the offline default, which keeps the pipeline, the run log, verification and the rendered comment exercisable without an API key, and gives the model path a control condition to be measured against.</p>
+    <div class="note warn">
+      <b>Budget starvation is a fact, not an inference.</b> Reading <code>remaining == 0</code> as &ldquo;this run was truncated&rdquo; is wrong: a stage that stops short of its reserve leaves budget unspent and reports itself complete. Each stage records that it declined to start work, and S5 is protected by a reserve &mdash; an unverified citation is dropped, so starving verification silently empties a report that had real evidence in it.
+    </div>
   </section>
 
   <section id="dedup">
@@ -645,6 +649,7 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
   budget         <b>RunBudget</b>           <i># tool calls, tokens, seconds, truncated?</i>
 </div>
 
+    <p>Verification reads the span back through the same <code>read_file</code> tool the agent used, and refuses evidence from a file whose checkout has drifted from the pinned commit: if the bytes on disk are not the bytes the snapshot indexed, nothing read from that file is evidence for that commit. Whitespace differences are tolerated &mdash; a model may requote a span with different indentation, which is a formatting difference rather than a fabrication &mdash; and anything beyond that is a miss.</p>
     <p>Severity is derived, not guessed: crash or data-loss keywords plus confirmed repro plus a fingerprint seen more than <em>n</em> times across distinct reporters. Routing rationale names the signal that decided it (&ldquo;frames land in <code>src/upload/</code>, owned by <code>@platform-io</code> in CODEOWNERS&rdquo;), because a routing decision a maintainer cannot audit is one they will stop trusting after the first miss.</p>
   </section>
 
@@ -749,7 +754,7 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
           <tr><td>M0 &check;</td><td>GitHub App, webhook + HMAC + job table, run log</td><td>events land exactly once and survive redelivery</td></tr>
           <tr><td>M1 &check;</td><td>Eval corpus: mine, sample, freeze, score, gates</td><td>there is a scoreboard before there is an agent</td></tr>
           <tr><td>M2 &check;</td><td>Index + <code>search_code</code> / <code>read_file</code> / <code>get_symbol</code></td><td>recall@5 on the localization set, retrieval-only</td></tr>
-          <tr><td>M3</td><td>Stages S1&ndash;S4 read-only, report rendered to a dry-run comment</td><td>routing macro-F1; grounding rate at 1.00</td></tr>
+          <tr><td>M3 &check;</td><td>Stages S1&ndash;S5 read-only, report rendered to a dry-run comment</td><td>routing macro-F1; grounding rate at 1.00</td></tr>
           <tr><td>M4</td><td>Dedup funnel, scorer fitted on M1 pairs</td><td>precision &ge; 0.95 at the link threshold</td></tr>
           <tr><td>M5</td><td>Action gate, policy file, idempotent writes</td><td>no double-post under induced timeouts and replays</td></tr>
           <tr><td>M6</td><td>MCP transport, cassette CI, nightly live run</td><td>same handlers under both transports; regressions caught</td></tr>
@@ -765,7 +770,7 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
   </section>
 
   <div class="closer">
-    <span>Patchwork &mdash; system design v0.3</span>
+    <span>Patchwork &mdash; system design v0.4</span>
     <span>Python &middot; FastAPI &middot; PostgreSQL/pgvector &middot; MCP</span>
     <span>Comments welcome on &sect;07 thresholds and &sect;10 gates</span>
   </div>
