@@ -1,0 +1,23 @@
+{
+  "files": {
+    "issues.jsonl": {
+      "records": 11,
+      "sha256": "5d845f44b85b13c7f0e8cf905297981b79eb72f748afe62271dd885a833f6cee"
+    },
+    "mined.jsonl": {
+      "records": 30,
+      "sha256": "6aeb32ff59d6c6f6bc9b89f8e74a1b0992852187d13e78bf7b59657e39afb3f5"
+    },
+    "pairs.jsonl": {
+      "records": 1,
+      "sha256": "3f72279d6e33c6914f99e2e761ea505377bdb0265f14d8deddfb03b5a94bf238"
+    }
+  },
+  "format": 1,
+  "frozen_at": "2026-09-15T05:03:11.284794+00:00",
+  "name": "m2-retrieval",
+  "notes": "token-limited sample: 30 closed issues, 11 with fix-PR file labels",
+  "repos": {
+    "pydantic/pydantic": "f543f06749b5c0adba7c9a1d31ff229b3d045d1a"
+  }
+}

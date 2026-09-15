@@ -1,0 +1,19 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: patchwork
+      POSTGRES_PASSWORD: patchwork
+      POSTGRES_DB: patchwork
+    ports:
+      - "${PATCHWORK_DB_PORT:-5433}:5432"
+    volumes:
+      - patchwork-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U patchwork"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  patchwork-pgdata:

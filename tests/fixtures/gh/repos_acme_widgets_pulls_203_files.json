@@ -1,0 +1,10 @@
+[
+ {
+  "filename": "src/core/config.py",
+  "status": "modified"
+ },
+ {
+  "filename": "poetry.lock",
+  "status": "modified"
+ }
+]

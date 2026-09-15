@@ -1,0 +1,58 @@
+[
+ {
+  "number": 201,
+  "title": "Cap the retry ladder",
+  "body": "Fixes #101",
+  "merged_at": "2026-02-02T10:00:00Z",
+  "merge_commit_sha": "aaa111"
+ },
+ {
+  "number": 202,
+  "title": "Reject empty payloads with 400",
+  "body": "Closes #103",
+  "merged_at": "2026-02-03T10:00:00Z",
+  "merge_commit_sha": "bbb222"
+ },
+ {
+  "number": 203,
+  "title": "Default the config path",
+  "body": "resolves #105",
+  "merged_at": "2026-02-04T10:00:00Z",
+  "merge_commit_sha": "ccc333"
+ },
+ {
+  "number": 204,
+  "title": "Soften upload backoff",
+  "body": "Fixes #107",
+  "merged_at": "2026-02-05T10:00:00Z",
+  "merge_commit_sha": "ddd444"
+ },
+ {
+  "number": 205,
+  "title": "Guard empty request bodies",
+  "body": "Fix #108",
+  "merged_at": "2026-02-06T10:00:00Z",
+  "merge_commit_sha": "eee555"
+ },
+ {
+  "number": 206,
+  "title": "Bump deps",
+  "body": "routine upgrade",
+  "merged_at": "2026-02-07T10:00:00Z",
+  "merge_commit_sha": "fff666"
+ },
+ {
+  "number": 207,
+  "title": "Abandoned attempt",
+  "body": "Fixes #105",
+  "merged_at": null,
+  "merge_commit_sha": null
+ },
+ {
+  "number": 208,
+  "title": "Sync fork",
+  "body": "Fixes https://github.com/other/repo/issues/999",
+  "merged_at": "2026-02-08T10:00:00Z",
+  "merge_commit_sha": "999999"
+ }
+]

@@ -1,0 +1,186 @@
+# Patchwork
+
+An autonomous GitHub triage agent. It ingests issues, searches the repository, reads
+the code, groups duplicates, and produces a reproducible bug summary that cites real
+file spans at a pinned commit.
+
+The full system design is in [`docs/design.html`](docs/design.html) — open it in a
+browser. Section numbers referenced in code comments (`§05`, `S3`, `M2`) point there.
+
+## Status: M0, M1, M2
+
+M0 is the ingestion floor. What works today:
+
+- GitHub webhook endpoint with HMAC-SHA256 verification and constant-time comparison
+- Exactly-once delivery handling, keyed on `X-GitHub-Delivery`
+- Event → job planning, with rapid edits and comments coalescing onto one run per issue
+- A Postgres job queue using `FOR UPDATE SKIP LOCKED`, leases, jittered backoff, and
+  lease reaping for workers that die mid-run
+- The run log (`runs` / `steps` / `tool_calls` / `actions`) with idempotent write
+  proposals
+- A worker that leases jobs and opens runs
+
+**M1 — the scoreboard.** `patchwork-eval` mines gold labels out of repositories that
+already did the labelling work, samples a corpus, freezes it, and scores predictions
+against the release gates:
+
+```bash
+patchwork-eval mine  --repo pydantic/pydantic --out corpora/v1   # needs GITHUB_TOKEN
+patchwork-eval build --corpus corpora/v1 --target 300 --co-fixed
+patchwork-eval freeze --corpus corpora/v1 --name m1-v1
+patchwork-eval score --corpus corpora/v1 --predictions runs/latest.json
+```
+
+Three gold signals, none of them hand-labelled: the component label maintainers
+applied, the files the fixing PR touched (mined from `Fixes #n`), and duplicate marks
+from issue timelines. `score` exits non-zero when a release gate fails.
+
+The corpus is file-first — JSONL plus a checksummed manifest pinned to a commit —
+rather than database tables, so CI scores a frozen corpus without Postgres and a
+re-mine produces a reviewable diff.
+
+**M2 — the index and the first three tools.** A checkout at a pinned commit becomes a
+snapshot: tree-sitter symbols, symbol-bounded chunks, a Postgres text index over split
+identifiers, and pgvector embeddings. Hybrid search fuses the layers by rank.
+
+```bash
+python -c "from patchwork.index.store import build_index; ..."   # or the worker, at M3
+curl -X POST localhost:8000/tools/search_code \
+  -d '{"snapshot_id":3,"args":{"query":"validate_call keyword named self"}}'
+```
+
+`search_code`, `read_file` and `get_symbol` sit behind one registry with Pydantic
+models on both ends, a required scope, a side-effect class and a retry classification.
+The registry is exposed over HTTP now and over MCP at M6 — same handlers, so the eval
+harness exercises exactly what production runs.
+
+Measured on a token-limited pydantic corpus (11 issues with fix-PR file labels,
+snapshot `f543f06749b5`, 744 files / 13,631 chunks):
+
+| configuration | R@1 | R@5 | R@10 | R@20 | MRR |
+| --- | --- | --- | --- | --- | --- |
+| random baseline | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| semantic only (hashing) | 0.091 | 0.242 | 0.272 | 0.283 | 0.198 |
+| lexical only | 0.091 | 0.485 | 0.610 | 0.651 | 0.264 |
+| lexical + semantic | 0.091 | 0.485 | 0.640 | 0.651 | 0.274 |
+| + literal (guarded) | 0.091 | 0.394 | 0.557 | 0.689 | 0.249 |
+| + path/symbol seeds (full) | **0.182** | 0.394 | 0.557 | **0.689** | **0.321** |
+
+Below the 0.65 recall@5 gate. Read this as a dev number, not a result: n = 11, so one
+issue moves recall by 0.09, and the fusion weights were chosen while looking at these
+same issues. The default embedder is a deterministic hashing baseline, not a language
+model — the vector layer's plumbing is real, its semantics are not.
+
+What is stubbed, by milestone:
+
+| Milestone | Lands |
+| --------- | ----- |
+| M3 | Stages S1–S4 read-only, report rendered to a dry-run comment |
+| M4 | Duplicate funnel and the pairwise scorer |
+| M5 | Action gate, `.patchwork/policy.yml`, idempotent writes to GitHub |
+| M6 | MCP transport, cassette CI, nightly live run |
+
+## Quickstart
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+cp .env.example .env          # set PATCHWORK_GITHUB_WEBHOOK_SECRET
+docker compose up -d db       # Postgres on localhost:5433
+.venv/bin/alembic upgrade head
+```
+
+Run the two processes:
+
+```bash
+.venv/bin/patchwork-api
+```
+
+```bash
+.venv/bin/patchwork-worker
+```
+
+Then send yourself a signed event:
+
+```bash
+.venv/bin/python scripts/send_webhook.py issues.opened
+```
+
+The host port is 5433, not 5432, so Patchwork's database does not collide with another
+project's Postgres. Override it with `PATCHWORK_DB_PORT`.
+
+If `ModuleNotFoundError: No module named 'patchwork'` survives an editable install,
+some endpoint-security tooling on macOS blocks the interpreter from reading pip's
+`__editable__*.pth`. `export PYTHONPATH=$PWD/src` gets you moving; pytest already
+sets it via `pythonpath` in `pyproject.toml`.
+
+## Tests
+
+```bash
+.venv/bin/pytest
+```
+
+Tests that need a database are marked `db` and skip when none is reachable; the rest
+(signature verification, event planning, webhook rejection paths) run anywhere. The
+suite uses a separate `patchwork_test` database:
+
+```bash
+docker compose exec db createdb -U patchwork patchwork_test
+```
+
+## Layout
+
+```
+src/patchwork/
+  config.py          settings, run budgets, queue tuning
+  db.py              engine, sessionmaker, session_scope
+  models.py          the whole M0 schema
+  ingest/
+    signature.py     HMAC verification
+    events.py        webhook event -> planned job
+  jobs/queue.py      enqueue, lease, complete, fail, reap
+  runs/recorder.py   run log writes, idempotency keys
+  index/
+    languages.py     per-language symbol node types
+    symbols.py       tree-sitter parse -> symbols with line spans
+    chunks.py        symbol-bounded chunking
+    text.py          identifier splitting, stack-frame extraction
+    query.py         issue text -> a query worth running
+    embed.py         Embedder protocol; hashing baseline
+    store.py         walk a checkout, write a snapshot
+    search.py        lexical / literal / semantic / symbol + weighted RRF
+    localize.py      issue -> ranked files (the deterministic half of S3)
+  tools/
+    registry.py      typed IO, scopes, budgets, error classes
+    repo.py          search_code, read_file, get_symbol
+  eval/
+    github.py        read-only GitHub client, HTTP or recorded fixtures
+    mine.py          issue -> component, fix files, duplicate marks
+    labels.py        raw repo labels -> one component name
+    negatives.py     the most confusable non-duplicate pairs
+    sample.py        stratified sampling and dev/test splits
+    corpus.py        JSONL records, manifest, checksums
+    metrics.py       the scoreboard and the release gates
+    cli.py           patchwork-eval
+  api/               FastAPI app, /healthz, /webhooks/github
+  worker/main.py     lease loop and job handlers
+migrations/          Alembic
+docs/design.html     system design
+```
+
+## Design invariants worth not breaking
+
+- **The API never calls a model.** It verifies, records, enqueues, and returns 202
+  inside GitHub's ten-second delivery budget.
+- **The worker reaches the world only through typed tools.** That constraint is what
+  makes runs replayable from the recorded `tool_calls`.
+- **No write is retryable without an idempotency key.** A retried `post_comment` after
+  a timeout on a request that in fact succeeded must not double-post on someone's issue.
+- **Nothing auto-closes.** Duplicate verdicts propose and link.
+- **A doubtful duplicate pair is excluded, never inverted.** Labelling an ambiguous
+  pair a hard negative caps the precision gate at a number no scorer can honestly beat.
+- **The corpus keeps sparse issues.** Those are the ones triage is for; a corpus of
+  well-written reports flatters every metric.
+- **A dimension with no predictions is missing, not zero.** Scoring an unattempted
+  dimension manufactures a number and dresses it as a measurement.
+- **A retrieval layer that fires on everything is worse than one that never fires.**
+  Fusion trusts rank 1; a non-discriminative match there outranks every real result.

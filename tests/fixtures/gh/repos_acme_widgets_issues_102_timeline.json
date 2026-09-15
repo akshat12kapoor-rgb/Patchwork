@@ -1,0 +1,10 @@
+[
+ {
+  "event": "marked_as_duplicate",
+  "source": {
+   "issue": {
+    "number": 101
+   }
+  }
+ }
+]

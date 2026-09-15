@@ -1,0 +1,18 @@
+[
+ {
+  "filename": "src/upload/retry.py",
+  "status": "modified"
+ },
+ {
+  "filename": "src/upload/session.py",
+  "status": "modified"
+ },
+ {
+  "filename": "tests/test_upload.py",
+  "status": "added"
+ },
+ {
+  "filename": "CHANGELOG.md",
+  "status": "modified"
+ }
+]

@@ -1,0 +1,118 @@
+[
+ {
+  "number": 101,
+  "title": "Uploads hang forever on flaky wifi",
+  "body": "Client 2.4.1 on macOS 15.3.\n\n```\nTraceback (most recent call last):\n  File \"src/upload/session.py\", line 141, in send\n  File \"src/upload/retry.py\", line 96, in _sleep_then_retry\nTimeoutError: read timed out\n```\nHappens on every large upload over a slow connection. Steps: start a 400MB upload, throttle the link to 50kbps, wait. The client never gives up and never reports failure.\n",
+  "labels": [
+   {
+    "name": "bug"
+   },
+   {
+    "name": "area/upload"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": null
+ },
+ {
+  "number": 102,
+  "title": "Upload retry never times out",
+  "body": "Same as the other upload hang. v2.4.1.\n```\nTimeoutError: read timed out\n```\nRetry loop spins.",
+  "labels": [
+   {
+    "name": "bug"
+   },
+   {
+    "name": "area/upload"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": "duplicate"
+ },
+ {
+  "number": 103,
+  "title": "API returns 500 on empty payload",
+  "body": "POST /widgets with `{}` gives a 500.\n```\nValueError: empty payload\n```\nExpected a 400. Server 3.1.0.",
+  "labels": [
+   {
+    "name": "bug"
+   },
+   {
+    "name": "area/api"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": null
+ },
+ {
+  "number": 104,
+  "title": "API 500 when payload is an empty list",
+  "body": "Sending `[]` to the widgets endpoint returns 500 instead of 400.",
+  "labels": [
+   {
+    "name": "area/api"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": "duplicate"
+ },
+ {
+  "number": 105,
+  "title": "Crash on startup with missing config",
+  "body": "```\nFileNotFoundError: config.yaml\n```\nFresh install, v3.1.0, no config written yet. Startup dies immediately instead of falling back to defaults.",
+  "labels": [
+   {
+    "name": "bug"
+   },
+   {
+    "name": "area/core"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": null
+ },
+ {
+  "number": 106,
+  "title": "Typo in the quickstart",
+  "body": "s/recieve/receive/",
+  "labels": [
+   {
+    "name": "documentation"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": null
+ },
+ {
+  "number": 107,
+  "title": "Retry backoff too aggressive on upload",
+  "body": "The upload retry ladder hammers the server. v2.4.0.\n```\nretry attempt 7 after 0.4s\n```\nBackoff should widen, not stay flat, on repeated timeout during upload.",
+  "labels": [
+   {
+    "name": "area/upload"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": null
+ },
+ {
+  "number": 108,
+  "title": "api handler crashes on empty body",
+  "body": "The api handler raises on an empty body instead of returning 400.\n```\nValueError: empty payload\n```\nServer 3.0.9.",
+  "labels": [
+   {
+    "name": "area/api"
+   }
+  ],
+  "created_at": "2026-01-15T09:00:00Z",
+  "closed_at": "2026-02-10T09:00:00Z",
+  "state_reason": null
+ }
+]

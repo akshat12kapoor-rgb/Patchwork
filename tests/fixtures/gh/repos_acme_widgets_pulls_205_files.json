@@ -1,0 +1,10 @@
+[
+ {
+  "filename": "src/api/handlers.py",
+  "status": "modified"
+ },
+ {
+  "filename": "src/api/validate.py",
+  "status": "added"
+ }
+]

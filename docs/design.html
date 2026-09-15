@@ -1,0 +1,774 @@
+<title>Patchwork Triage Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root{
+  --ground:#EDEDE7;
+  --surface:#F8F8F4;
+  --sunk:#E4E4DC;
+  --ink:#1A1D22;
+  --ink-2:#4A4F58;
+  --muted:#767B84;
+  --rule:#D4D4CA;
+  --rule-2:#BFBFB3;
+  --accent:#2E4A9E;
+  --accent-soft:#E2E6F4;
+  --madder:#A33A2E;
+  --moss:#3D6A4A;
+  --ochre:#8A6512;
+  --shadow:rgba(26,29,34,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#15171B;
+    --surface:#1C1F25;
+    --sunk:#22262D;
+    --ink:#E7E7E0;
+    --ink-2:#B3B7BE;
+    --muted:#868C95;
+    --rule:#2E333B;
+    --rule-2:#3D444E;
+    --accent:#8FA8EC;
+    --accent-soft:#232B3F;
+    --madder:#E08C80;
+    --moss:#84BE94;
+    --ochre:#D8AC4E;
+    --shadow:rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#15171B;
+  --surface:#1C1F25;
+  --sunk:#22262D;
+  --ink:#E7E7E0;
+  --ink-2:#B3B7BE;
+  --muted:#868C95;
+  --rule:#2E333B;
+  --rule-2:#3D444E;
+  --accent:#8FA8EC;
+  --accent-soft:#232B3F;
+  --madder:#E08C80;
+  --moss:#84BE94;
+  --ochre:#D8AC4E;
+  --shadow:rgba(0,0,0,.4);
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--ground);
+  color:var(--ink);
+  font-family:Spectral,Georgia,"Times New Roman",serif;
+  font-size:17px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent-soft);color:var(--ink)}
+a{color:var(--accent);text-underline-offset:2px;text-decoration-thickness:.06em}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+
+/* ---------- shell ---------- */
+.shell{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+@media(min-width:1080px){
+  .shell{display:grid;grid-template-columns:196px minmax(0,1fr);column-gap:56px;align-items:start}
+}
+
+/* ---------- rail ---------- */
+.rail{padding:40px 0 24px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;line-height:1.5}
+@media(min-width:1080px){.rail{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding-top:104px}}
+.rail-mark{display:flex;gap:3px;margin-bottom:18px}
+.rail-mark i{display:block;width:11px;height:11px;border:1px solid var(--rule-2)}
+.rail-mark i:nth-child(2){background:var(--accent);border-color:var(--accent)}
+.rail-mark i:nth-child(4){background:var(--madder);border-color:var(--madder)}
+.rail h2{
+  font-family:inherit;font-size:10.5px;font-weight:500;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 10px;
+}
+.rail ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 18px}
+@media(min-width:1080px){.rail ol{display:block}}
+.rail li{counter-increment:rail}
+.rail a{
+  display:block;padding:3px 0;color:var(--ink-2);text-decoration:none;
+  border-bottom:1px solid transparent;
+}
+.rail a::before{content:counter(rail,decimal-leading-zero) "  ";color:var(--muted)}
+.rail ol{counter-reset:rail}
+.rail a:hover{color:var(--accent);border-bottom-color:var(--rule)}
+
+/* ---------- document grid ---------- */
+.doc,.doc section{
+  display:grid;
+  grid-template-columns:[full-start] minmax(0,1fr) [text-start] minmax(0,66ch) [text-end] minmax(0,1fr) [full-end];
+}
+.doc{padding-bottom:96px}
+.doc > *,.doc section > *{grid-column:text}
+.doc > .wide,.doc section > .wide{grid-column:full}
+.doc > section{grid-column:full;row-gap:0}
+
+/* ---------- masthead ---------- */
+.masthead{padding:44px 0 30px;border-bottom:2px solid var(--ink)}
+.eyebrow{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10.5px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;
+}
+.masthead h1{
+  font-family:"IBM Plex Sans Condensed",-apple-system,"Helvetica Neue",sans-serif;
+  font-weight:700;font-size:clamp(40px,7vw,66px);line-height:.98;letter-spacing:-.015em;
+  margin:0;text-wrap:balance;
+}
+.masthead h1 span{color:var(--muted);font-weight:500}
+.deck{
+  font-size:19px;line-height:1.5;color:var(--ink-2);max-width:52ch;margin:16px 0 0;
+}
+.meta{
+  grid-column:full;display:flex;flex-wrap:wrap;gap:0;margin-top:26px;
+  border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;
+}
+.meta div{padding:10px 20px 10px 0;margin-right:20px;border-right:1px solid var(--rule)}
+.meta div:last-child{border-right:0}
+.meta b{display:block;font-weight:500;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-size:10px}
+.meta span{color:var(--ink)}
+
+/* ---------- sections ---------- */
+section{margin-top:56px;align-content:start}
+.sec-head{
+  display:flex;align-items:baseline;gap:14px;
+  border-bottom:1px solid var(--rule-2);padding-bottom:8px;margin-bottom:22px;
+}
+.sec-num{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;color:var(--accent);
+  font-weight:500;letter-spacing:.06em;
+}
+h2{
+  font-family:"IBM Plex Sans Condensed",-apple-system,"Helvetica Neue",sans-serif;
+  font-weight:600;font-size:27px;line-height:1.15;letter-spacing:-.005em;margin:0;text-wrap:balance;
+}
+h3{
+  font-family:"IBM Plex Sans Condensed",-apple-system,"Helvetica Neue",sans-serif;
+  font-weight:600;font-size:17.5px;letter-spacing:.005em;margin:32px 0 8px;text-wrap:balance;
+}
+h4{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:500;font-size:11px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:26px 0 8px;
+}
+p{margin:0 0 14px}
+p.lede{font-size:18.5px;color:var(--ink-2)}
+ul,ol.plain{margin:0 0 16px;padding-left:1.15em}
+li{margin-bottom:6px}
+li::marker{color:var(--muted)}
+strong{font-weight:600}
+em{font-style:italic}
+
+code{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.855em;
+  background:var(--sunk);padding:.1em .34em;border-radius:2px;
+  color:var(--ink);word-break:break-word;
+}
+th code,td code{background:none;padding:0}
+
+/* ---------- figures ---------- */
+figure{margin:26px 0 30px}
+figure svg{display:block;width:100%;max-width:100%;height:auto;color:var(--ink-2)}
+.fig-scroll{overflow-x:auto;padding-bottom:4px}
+figcaption{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;line-height:1.55;
+  color:var(--muted);margin-top:12px;border-top:1px solid var(--rule);padding-top:8px;max-width:78ch;
+}
+.dg-box{fill:var(--surface);stroke:currentColor;stroke-width:1.1}
+.dg-store{fill:var(--sunk);stroke:currentColor;stroke-width:1.1}
+.dg-hi{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.4}
+.dg-t{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:13px;font-weight:600;fill:var(--ink)}
+.dg-s{font-family:"IBM Plex Mono",monospace;font-size:10px;fill:var(--muted)}
+.dg-l{font-family:"IBM Plex Mono",monospace;font-size:10px;fill:var(--ink-2)}
+.dg-line{stroke:currentColor;stroke-width:1.1;fill:none}
+.dg-acc{stroke:var(--accent);stroke-width:1.4;fill:none}
+.dg-accT{font-family:"IBM Plex Mono",monospace;font-size:10px;fill:var(--accent)}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow-x:auto;margin:20px 0 26px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14.5px;line-height:1.45}
+caption{
+  text-align:left;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);padding-bottom:9px;
+}
+th{
+  text-align:left;font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;font-size:13px;
+  letter-spacing:.02em;padding:0 14px 7px 0;border-bottom:1.5px solid var(--ink);vertical-align:bottom;
+}
+td{padding:9px 14px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink-2)}
+td:first-child{color:var(--ink)}
+tr:last-child td{border-bottom:1px solid var(--rule-2)}
+.mono td:first-child,.mono th:first-child{font-family:"IBM Plex Mono",monospace;font-size:12.5px;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---------- stages ---------- */
+.stages{list-style:none;margin:22px 0 8px;padding:0;counter-reset:stage}
+.stages > li{
+  counter-increment:stage;display:grid;grid-template-columns:34px minmax(0,1fr);gap:16px;
+  padding:16px 0;border-top:1px solid var(--rule);margin:0;
+}
+.stages > li:last-child{border-bottom:1px solid var(--rule)}
+.stages > li::before{
+  content:"S" counter(stage);font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:500;
+  color:var(--accent);padding-top:3px;letter-spacing:.04em;
+}
+.stages h3{margin:0 0 4px;font-size:16px}
+.stages p{margin:0;font-size:15.5px;color:var(--ink-2)}
+.stages .io{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);margin-top:6px;
+  display:block;
+}
+
+/* ---------- notes & callouts ---------- */
+.note{
+  border-left:2px solid var(--accent);padding:2px 0 2px 18px;margin:22px 0;
+  color:var(--ink-2);font-size:16px;
+}
+.note b{color:var(--ink)}
+.warn{border-left-color:var(--madder)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none}
+.chips li{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;padding:3px 9px;
+  border:1px solid var(--rule-2);color:var(--ink-2);margin:0;border-radius:999px;
+}
+
+.pill{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;padding:2px 7px;border-radius:3px;
+  white-space:nowrap;font-weight:500;
+}
+.pill.read{background:var(--sunk);color:var(--ink-2)}
+.pill.write{background:var(--accent-soft);color:var(--accent)}
+.pill.exec{background:color-mix(in srgb,var(--madder) 14%,transparent);color:var(--madder)}
+
+.cols{display:grid;gap:26px 40px;margin:22px 0}
+@media(min-width:760px){.cols.two{grid-template-columns:1fr 1fr}}
+.cols h4{margin-top:0}
+.cols ul{margin-bottom:0;font-size:15.5px}
+
+.schema{
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.6;
+  background:var(--surface);border:1px solid var(--rule);border-left:2px solid var(--rule-2);
+  padding:16px 18px;overflow-x:auto;margin:20px 0 24px;color:var(--ink-2);white-space:pre;
+}
+.schema b{color:var(--ink);font-weight:500}
+.schema i{color:var(--muted);font-style:normal}
+
+.closer{
+  margin-top:64px;border-top:2px solid var(--ink);padding-top:16px;
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);
+  display:flex;flex-wrap:wrap;gap:6px 24px;
+}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="shell">
+
+<nav class="rail" aria-label="Sections">
+  <div class="rail-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#scope">Scope</a></li>
+    <li><a href="#arch">Architecture</a></li>
+    <li><a href="#ingest">Ingestion</a></li>
+    <li><a href="#index">Repo index</a></li>
+    <li><a href="#tools">Tool layer</a></li>
+    <li><a href="#pipeline">Triage pipeline</a></li>
+    <li><a href="#dedup">Duplicates</a></li>
+    <li><a href="#report">Report contract</a></li>
+    <li><a href="#data">Data model</a></li>
+    <li><a href="#eval">Evaluation</a></li>
+    <li><a href="#trust">Untrusted input</a></li>
+    <li><a href="#build">Build order</a></li>
+  </ol>
+</nav>
+
+<main class="doc">
+
+  <header class="masthead">
+    <p class="eyebrow">System design &middot; v0.3 &middot; M0&ndash;M2 built</p>
+    <h1>Patchwork <span>/ GitHub triage agent</span></h1>
+    <p class="deck">Ingests issues, searches the repository, reads the code, groups duplicates, and returns a reproducible bug summary that cites real file spans at a pinned commit.</p>
+  </header>
+
+  <div class="meta">
+    <div><b>Stack</b><span>Python &middot; FastAPI &middot; PostgreSQL/pgvector &middot; MCP</span></div>
+    <div><b>Surface</b><span>GitHub App, one install per org</span></div>
+    <div><b>Unit of work</b><span>one run per issue event</span></div>
+    <div><b>Default autonomy</b><span>propose, never auto-close</span></div>
+  </div>
+
+  <section id="scope">
+    <div class="sec-head"><span class="sec-num">01</span><h2>What it is, and what it refuses to be</h2></div>
+    <p class="lede">Patchwork turns a raw GitHub issue into a triage report an engineer can act on without reopening the repo: a normalized problem statement, the two or three files most likely at fault, the duplicate cluster it belongs to, and a routing decision.</p>
+    <p>The hard part is not the model. It is that every claim the agent makes must be checkable. A summary that says <em>&ldquo;the retry loop in the uploader swallows the cancellation&rdquo;</em> is worthless unless it points at <code>src/upload/retry.py@a3f19c:L88-L114</code> and that span really contains a retry loop at that commit. Everything below is arranged around making that citation cheap to produce and cheap to verify.</p>
+
+    <h4>In scope</h4>
+    <ul>
+      <li>Normalizing issue text into structured facts: versions, platform, stack frames, repro steps.</li>
+      <li>Localizing the probable fault to files and symbols, with evidence spans.</li>
+      <li>Incremental duplicate clustering across the repo's open and recently closed issues.</li>
+      <li>Routing: component label, severity, suggested reviewer from blame and <code>CODEOWNERS</code>.</li>
+      <li>Writing back labels, a triage comment, and duplicate links &mdash; under repo policy.</li>
+    </ul>
+
+    <h4>Explicitly not in scope</h4>
+    <ul>
+      <li><strong>Patch generation.</strong> Different failure mode, different eval, different risk. Patchwork stops at evidence.</li>
+      <li><strong>Auto-closing anything.</strong> The dedup precision required to close an issue is higher than this system will credibly hit; it proposes and links.</li>
+      <li><strong>Executing repo test suites by default.</strong> Sandboxed repro is a separate opt-in tier (&sect;05), off unless a repo turns it on.</li>
+    </ul>
+
+    <div class="note">
+      <b>Operating envelope.</b> Webhook ack &lt; 300&nbsp;ms p95. Triage run &lt; 90&nbsp;s p95, &le; 40 tool calls, &le; 120k model tokens. A run that exceeds any budget halts and emits a partial report marked <code>incomplete</code> &mdash; it never silently truncates its own evidence.
+    </div>
+  </section>
+
+  <section id="arch">
+    <div class="sec-head"><span class="sec-num">02</span><h2>Architecture</h2></div>
+    <p>Three processes and one database. The API is thin and never calls a model; workers do all the reasoning; the tool layer is the only thing that touches the repository, GitHub, or the index. That last constraint is what makes runs replayable &mdash; if the agent can only affect the world through typed tool calls, recording those calls records the entire run.</p>
+
+    <figure class="wide">
+      <div class="fig-scroll">
+      <svg viewBox="0 0 960 430" role="img" aria-label="Data flow: GitHub webhooks enter the ingest API, are enqueued in a Postgres job table, leased by a triage worker; the worker reaches the world only through a tool layer that fans out to the repo index, issue corpus, run log and the GitHub API; writes return to GitHub through a policy and idempotency gate.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="currentColor"></path>
+          </marker>
+          <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="var(--accent)"></path>
+          </marker>
+        </defs>
+
+        <!-- write-back path -->
+        <rect class="dg-hi" x="352" y="18" width="152" height="32" rx="2"></rect>
+        <text class="dg-accT" x="428" y="38" text-anchor="middle" font-size="11">action gate &middot; policy + idempotency</text>
+        <path class="dg-acc" d="M724,78 L724,34 L504,34" marker-end="url(#ara)"></path>
+        <path class="dg-acc" d="M352,34 L94,34 L94,78" marker-end="url(#ara)"></path>
+        <text class="dg-accT" x="716" y="26" text-anchor="end">proposed writes</text>
+        <text class="dg-accT" x="344" y="26" text-anchor="end">approved writes only</text>
+
+        <!-- row 1 -->
+        <rect class="dg-box" x="24" y="78" width="140" height="56" rx="2"></rect>
+        <text class="dg-t" x="94" y="102" text-anchor="middle">GitHub</text>
+        <text class="dg-s" x="94" y="119" text-anchor="middle">issues &middot; comments &middot; push</text>
+
+        <rect class="dg-box" x="224" y="78" width="180" height="56" rx="2"></rect>
+        <text class="dg-t" x="314" y="102" text-anchor="middle">Ingest API</text>
+        <text class="dg-s" x="314" y="119" text-anchor="middle">HMAC &middot; dedupe &middot; 202</text>
+
+        <rect class="dg-store" x="444" y="78" width="150" height="56" rx="2"></rect>
+        <text class="dg-t" x="519" y="102" text-anchor="middle">Job table</text>
+        <text class="dg-s" x="519" y="119" text-anchor="middle">SKIP LOCKED</text>
+
+        <rect class="dg-box" x="634" y="78" width="180" height="56" rx="2"></rect>
+        <text class="dg-t" x="724" y="102" text-anchor="middle">Triage worker</text>
+        <text class="dg-s" x="724" y="119" text-anchor="middle">staged agent loop</text>
+
+        <path class="dg-line" d="M164,106 L220,106" marker-end="url(#ar)"></path>
+        <text class="dg-l" x="192" y="98" text-anchor="middle">webhook</text>
+        <path class="dg-line" d="M404,106 L440,106" marker-end="url(#ar)"></path>
+        <text class="dg-l" x="422" y="98" text-anchor="middle">enqueue</text>
+        <path class="dg-line" d="M594,106 L630,106" marker-end="url(#ar)"></path>
+        <text class="dg-l" x="612" y="98" text-anchor="middle">lease</text>
+
+        <!-- tool layer -->
+        <rect class="dg-box" x="224" y="204" width="590" height="64" rx="2"></rect>
+        <text class="dg-t" x="519" y="230" text-anchor="middle">Tool layer &mdash; one registry, two transports</text>
+        <text class="dg-s" x="519" y="249" text-anchor="middle">Pydantic in/out &middot; scope check &middot; retry class &middot; MCP (stdio) and HTTP /tools/{name}</text>
+
+        <path class="dg-line" d="M744,134 L744,200" marker-end="url(#ar)"></path>
+        <text class="dg-l" x="752" y="172">typed calls</text>
+        <path class="dg-line" d="M694,200 L694,138" marker-end="url(#ar)"></path>
+        <text class="dg-l" x="686" y="172" text-anchor="end">results &middot; typed errors</text>
+
+        <!-- stores -->
+        <rect class="dg-store" x="224" y="344" width="140" height="60" rx="2"></rect>
+        <text class="dg-t" x="294" y="368" text-anchor="middle">Repo index</text>
+        <text class="dg-s" x="294" y="385" text-anchor="middle">vector &middot; FTS &middot; symbols</text>
+
+        <rect class="dg-store" x="374" y="344" width="140" height="60" rx="2"></rect>
+        <text class="dg-t" x="444" y="368" text-anchor="middle">Issue corpus</text>
+        <text class="dg-s" x="444" y="385" text-anchor="middle">facts &middot; fingerprints</text>
+
+        <rect class="dg-store" x="524" y="344" width="140" height="60" rx="2"></rect>
+        <text class="dg-t" x="594" y="368" text-anchor="middle">Run log</text>
+        <text class="dg-s" x="594" y="385" text-anchor="middle">steps &middot; tool calls</text>
+
+        <rect class="dg-box" x="674" y="344" width="140" height="60" rx="2"></rect>
+        <text class="dg-t" x="744" y="368" text-anchor="middle">GitHub API</text>
+        <text class="dg-s" x="744" y="385" text-anchor="middle">REST &middot; GraphQL</text>
+
+        <path class="dg-line" d="M294,268 L294,340" marker-end="url(#ar)"></path>
+        <path class="dg-line" d="M444,268 L444,340" marker-end="url(#ar)"></path>
+        <path class="dg-line" d="M594,268 L594,340" marker-end="url(#ar)"></path>
+        <path class="dg-line" d="M744,268 L744,340" marker-end="url(#ar)"></path>
+        <text class="dg-l" x="302" y="308">SQL &middot; vector</text>
+        <text class="dg-l" x="752" y="308">token-bucketed</text>
+      </svg>
+      </div>
+      <figcaption>The worker has no direct network or filesystem reach. Every arrow out of it passes through the tool layer, and every write back to GitHub passes through the action gate &mdash; so a recorded run replays exactly, and a compromised prompt still cannot post without policy approval.</figcaption>
+    </figure>
+
+    <h3>Why Postgres is also the queue</h3>
+    <p>Volume is low (tens to low thousands of issues a day per org) and the jobs are minutes long, not milliseconds. A <code>jobs</code> table with <code>SELECT ... FOR UPDATE SKIP LOCKED</code>, a lease column, and an attempt counter gives at-least-once delivery, visible backlog, and transactional enqueue alongside the run record &mdash; without a second piece of infrastructure to operate. Swap in a broker when a single Postgres can no longer hold the write rate; nothing above the job repository changes.</p>
+  </section>
+
+  <section id="ingest">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Ingestion</h2></div>
+    <p>A GitHub App subscribes to <code>issues</code>, <code>issue_comment</code>, and <code>push</code>. <code>POST /webhooks/github</code> does four things and nothing else: verify <code>X-Hub-Signature-256</code> with a constant-time compare, insert <code>X-GitHub-Delivery</code> into a uniquely-indexed <code>deliveries</code> table, enqueue a job in the same transaction, return <code>202</code>. GitHub's delivery timeout is ten seconds; anything that could take longer than a database round-trip belongs in the worker.</p>
+    <p>The unique index on delivery id is the entire redelivery story. GitHub retries on non-2xx and operators replay deliveries by hand; a conflicting insert makes both a no-op. Duplicate suppression at a second level &mdash; a run already in flight for the same issue &mdash; is a partial unique index on <code>jobs(issue_id) WHERE status IN ('pending','leased')</code>, so an issue edited five times in a minute triages once, against the final text.</p>
+
+    <h4>Cold start</h4>
+    <p>A newly installed repo has no history to compare against, so installation kicks off a backfill: paginate issues via GraphQL (fewer round-trips than REST for issue + labels + timeline), normalize and embed them, and mine <code>Fixes #n</code> / <code>Closes #n</code> links from merged PRs. That last step is doing double duty &mdash; it seeds the duplicate corpus and it produces the ground truth the eval set is built from (&sect;10).</p>
+  </section>
+
+  <section id="index">
+    <div class="sec-head"><span class="sec-num">04</span><h2>The repository index</h2></div>
+    <p>Retrieval quality decides everything downstream, and issue text is an unusually bimodal query. Half of it is literal &mdash; a stack frame, an exception class, a config key, an error string copied verbatim out of a log. Half is paraphrase &mdash; &ldquo;uploads hang forever on flaky wifi.&rdquo; Embeddings are good at the second and quietly terrible at the first, so the index carries three representations of the same snapshot.</p>
+
+    <div class="tbl-wrap">
+      <table class="mono">
+        <caption>Index layers, per repo, per pinned commit</caption>
+        <thead><tr><th>Layer</th><th>Built from</th><th>Answers</th></tr></thead>
+        <tbody>
+          <tr><td>symbols</td><td>tree-sitter parse &rarr; functions, classes, methods with line spans</td><td>&ldquo;where is <code>RetryPolicy.backoff</code> defined&rdquo;; also supplies chunk boundaries</td></tr>
+          <tr><td>lexical</td><td>Postgres <code>tsvector</code> + <code>pg_trgm</code> over code and identifiers</td><td>error strings, config keys, frame names, rare tokens</td></tr>
+          <tr><td>semantic</td><td><code>halfvec</code> embeddings of symbol-bounded chunks, HNSW index</td><td>paraphrased behavior with no shared vocabulary</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Chunking on symbol boundaries rather than a fixed window matters more than the embedding model does: a chunk that starts mid-function embeds a fragment with no subject, and its citation span is meaningless to a reader. Chunks carry <code>(path, sha, start_line, end_line, symbol)</code> so every hit is already a citation.</p>
+
+    <h3>Fusion and freshness</h3>
+    <p>Hybrid search runs the layers in parallel and fuses with reciprocal rank fusion (<code>w/(60+rank)</code> summed across layers). RRF is chosen over score normalization deliberately &mdash; BM25 and cosine scores are not on comparable scales, and rank fusion needs no tuning per repo. Three refinements came out of running it against pydantic rather than against a fixture:</p>
+    <ul>
+      <li><strong>Weights, not equality.</strong> A stack frame naming a file is not the same quality of evidence as a paraphrase match. Weighting the layers is what lets a low-confidence layer participate without dominating.</li>
+      <li><strong>Fuse chunks, rank files.</strong> The question is which <em>file</em> is at fault, so evidence aggregates at file level &mdash; but summing every chunk ranks files by size. pydantic's <code>tests/test_json_schema.py</code> holds 542 chunks and out-accumulated the one-chunk answer on volume alone. Summing a file's best three keeps &ldquo;several independent pieces of evidence&rdquo; meaningful and caps what sheer length can buy.</li>
+      <li><strong>A literal must be discriminative or silent.</strong> Exact-substring search is the highest-precision layer when the needle is rare and actively destructive when it is not: <code>self</code> appears in every Python file, and twenty arbitrary chunks containing it land at rank 1, where fusion weights them above everything the text index found. Measured, the unguarded layer took recall@5 from 0.485 to 0.000. It now returns nothing above a match-count cap, and orders what it does return.</li>
+    </ul>
+    <div class="note warn">
+      <b>The general rule that produced all three.</b> Fusion trusts rank 1. A layer that fires on everything is worse than a layer that never fires, because it does not merely add noise &mdash; it outranks the layers that were right.
+    </div>
+    <p>Query construction matters as much as the index. Most of an issue body is the repo's own issue template, whose words appear in every report and therefore match everything; the query is built from what the reporter actually typed &mdash; the code they pasted, the names in backticks, the traceback. A backticked <em>path</em> is treated as a path seed rather than a phrase to search for inside file contents, because reporters name files constantly and that is the most direct answer a report can contain.</p>
+    <p>Indexing pins a commit. <code>push</code> events diff <code>before..after</code> and reindex only the touched files, writing a new <code>index_snapshots</code> row. A run records which snapshot it used, so a citation stays valid forever even after <code>main</code> moves &mdash; and the report links to the permalink form <code>/blob/&lt;sha&gt;/path#L88-L114</code> rather than to a branch.</p>
+  </section>
+
+  <section id="tools">
+    <div class="sec-head"><span class="sec-num">05</span><h2>The tool layer</h2></div>
+    <p>Every repository action is an explicit tool with a Pydantic input model, a Pydantic output model, a required scope, a side-effect class, and a retry classification. One registry, registered once, exposed twice: as an MCP server for the model, and as <code>POST /tools/{name}</code> for the eval harness and internal callers. Same handler, same validation, same permission check on both paths &mdash; if they diverged, the eval would stop measuring the thing that runs in production.</p>
+
+    <div class="tbl-wrap">
+      <table class="mono">
+        <caption>Tool catalog</caption>
+        <thead><tr><th>Tool</th><th>Returns</th><th>Class</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>search_code</td><td>hits[] with path, span, snippet, fused score</td><td><span class="pill read">read</span></td><td><code>mode=lexical|semantic|hybrid</code>, path glob, snapshot-pinned</td></tr>
+          <tr><td>read_file</td><td>text + sha + true line range</td><td><span class="pill read">read</span></td><td>capped at 400 lines; refuses binaries and vendored paths</td></tr>
+          <tr><td>get_symbol</td><td>definition span + reference sites</td><td><span class="pill read">read</span></td><td>primary hop from a stack frame into source</td></tr>
+          <tr><td>blame_lines</td><td>commits, authors, dates per line</td><td><span class="pill read">read</span></td><td>feeds reviewer suggestion alongside <code>CODEOWNERS</code></td></tr>
+          <tr><td>git_log / diff</td><td>commits or unified diff</td><td><span class="pill read">read</span></td><td>&ldquo;did this break recently&rdquo; &mdash; bounded by <code>since</code></td></tr>
+          <tr><td>search_issues</td><td>issues[] with facts and cluster id</td><td><span class="pill read">read</span></td><td>hybrid over the issue corpus, not GitHub search</td></tr>
+          <tr><td>run_repro</td><td>exit code, stdout tail, duration</td><td><span class="pill exec">exec</span></td><td>opt-in; network-off container, 120&nbsp;s cap, no secrets mounted</td></tr>
+          <tr><td>post_comment</td><td>comment id</td><td><span class="pill write">write</span></td><td>idempotency key = hash(issue, kind, body)</td></tr>
+          <tr><td>apply_labels</td><td>resulting label set</td><td><span class="pill write">write</span></td><td>additive only; protected labels rejected by policy</td></tr>
+          <tr><td>link_duplicate</td><td>link id</td><td><span class="pill write">write</span></td><td>cross-reference + comment; never closes</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Permission checks, three layers</h3>
+    <ol class="plain">
+      <li><strong>Installation scope.</strong> What the App's token can do at all. Read-only installs make every write tool return <code>permission_denied</code> before the handler runs.</li>
+      <li><strong>Repo policy.</strong> <code>.patchwork/policy.yml</code>, read from the default branch of the target repo, declares <code>autonomy: silent | comment | label | full</code>, a protected-label list, path denylists for <code>read_file</code>, and whether <code>run_repro</code> is enabled. The repo owner sets the agent's authority, in the repo, under review.</li>
+      <li><strong>Run budget.</strong> Per-run caps on tool calls, writes, tokens, and wall clock, decremented in the registry. Exceeding one is a typed error the model sees, not a crash.</li>
+    </ol>
+    <p>Write tools do not execute inside the agent loop. They append an <code>actions</code> row; the gate applies policy after the run completes and the report validates. Below <code>autonomy: full</code>, the gate marks actions <code>proposed</code> and the report renders them as a checklist a maintainer clicks. Dry-run mode returns the exact payload that would have been sent, which is also how the eval asserts on writes without touching GitHub.</p>
+
+    <h3>Retries that distinguish four failures</h3>
+    <div class="tbl-wrap">
+      <table class="mono">
+        <thead><tr><th>Class</th><th>Example</th><th>Handling</th></tr></thead>
+        <tbody>
+          <tr><td>retryable</td><td>502, timeout, secondary rate limit</td><td>framework retries: jittered backoff, honors <code>Retry-After</code>, per-installation token bucket, breaker opens after 5 consecutive</td></tr>
+          <tr><td>invalid_input</td><td>line range past EOF, bad glob</td><td>returned to the <em>model</em> with the constraint that was violated &mdash; it fixes the argument; retrying identically cannot help</td></tr>
+          <tr><td>permission_denied</td><td>protected label, writes disabled</td><td>terminal, recorded on the run, surfaced in the report as &ldquo;wanted to X, policy forbids&rdquo;</td></tr>
+          <tr><td>not_found</td><td>file absent at this snapshot</td><td>terminal for that call; often the useful signal that the issue targets a different version</td></tr>
+          <tr><td>budget_exhausted</td><td>run has spent its tool calls</td><td>terminal like a permission failure but distinct: labeling it <code>permission_denied</code> would tell the model it lacks access it actually has</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn">
+      <b>The failure that actually bites.</b> A retried <code>post_comment</code> after a timeout that in fact succeeded double-posts on someone's issue. Every write derives an idempotency key from <code>(issue_id, action_kind, sha256(body))</code> with a unique index; the second insert conflicts and returns the first result. No write tool is retryable without one.
+    </div>
+  </section>
+
+  <section id="pipeline">
+    <div class="sec-head"><span class="sec-num">06</span><h2>The triage pipeline</h2></div>
+    <p>Five bounded stages rather than one open-ended loop. The agent still chooses its own tool calls <em>within</em> a stage, but the stages have fixed contracts, so each one can be evaluated, cached, and replayed on its own. An unbounded ReAct loop over ten tools is easy to demo and impossible to regression-test.</p>
+
+    <ol class="stages">
+      <li>
+        <h3>Normalize</h3>
+        <p>Parse the issue body into <code>IssueFacts</code>: versions, OS, runtime, stack frames, code blocks, log excerpts, explicit repro steps, and what is <em>missing</em>. Mostly deterministic extraction with a model pass for the prose; the missing-fields list drives the &ldquo;needs more info&rdquo; routing outcome.</p>
+        <span class="io">in: issue body + comments &rarr; out: IssueFacts (0 tool calls)</span>
+      </li>
+      <li>
+        <h3>Recall duplicates</h3>
+        <p>Blocking pass over the issue corpus: trace-fingerprint match, embedding neighbors, lexical overlap. Recall-first &mdash; a cheap set of up to 40 candidates, scored properly in &sect;07.</p>
+        <span class="io">in: IssueFacts &rarr; out: candidate ids (1 tool call)</span>
+      </li>
+      <li>
+        <h3>Localize</h3>
+        <p>Seed search from the highest-precision signal available and widen only if it fails: stack frames &rarr; <code>get_symbol</code>; then literal error strings &rarr; lexical search; then paraphrase &rarr; semantic search. Read the top files, follow one hop of callers. Capped at 24 tool calls.</p>
+        <span class="io">in: IssueFacts &rarr; out: ranked evidence spans (&le; 24 tool calls)</span>
+      </li>
+      <li>
+        <h3>Synthesize</h3>
+        <p>Produce the <code>TriageReport</code> (&sect;08) as a structured output. Every claim carries an evidence reference; the schema makes an uncited claim unrepresentable rather than merely discouraged.</p>
+        <span class="io">in: facts + candidates + spans &rarr; out: TriageReport (0 tool calls)</span>
+      </li>
+      <li>
+        <h3>Verify and act</h3>
+        <p>Mechanically re-read every cited span at the pinned sha and confirm the quoted text is present; drop citations that fail and downgrade confidence. Then emit actions to the gate.</p>
+        <span class="io">in: TriageReport &rarr; out: verified report + proposed actions</span>
+      </li>
+    </ol>
+
+    <p>Stage boundaries are checkpoints. Each writes a <code>steps</code> row with its inputs, outputs, prompt hash, model id, token counts, and latency, so a failed run resumes from the last good stage and a puzzling report can be re-run stage-by-stage against recorded tool responses.</p>
+  </section>
+
+  <section id="dedup">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Duplicate grouping</h2></div>
+    <p>Duplicate detection is a two-stage funnel with opposite objectives: recall-first blocking, then precision-first scoring. Comparing every pair is quadratic and unnecessary; scoring only what blocking surfaced makes the expensive comparison affordable.</p>
+
+    <figure class="wide">
+      <div class="fig-scroll">
+      <svg viewBox="0 0 960 250" role="img" aria-label="Duplicate funnel: a new issue is reduced to a trace fingerprint and an embedding, blocking narrows about 4100 open issues to 40 candidates, a pairwise scorer keeps 3 pairs above threshold, and union-find merges the issue into an existing cluster with a canonical issue.">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="currentColor"></path>
+          </marker>
+          <marker id="ar2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="var(--accent)"></path>
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="96" width="140" height="56" rx="2"></rect>
+        <text class="dg-t" x="86" y="120" text-anchor="middle">Issue #482</text>
+        <text class="dg-s" x="86" y="137" text-anchor="middle">new</text>
+
+        <rect class="dg-box" x="212" y="38" width="156" height="48" rx="2"></rect>
+        <text class="dg-t" x="290" y="60" text-anchor="middle">Trace fingerprint</text>
+        <text class="dg-s" x="290" y="76" text-anchor="middle">top 5 frames, normalized</text>
+
+        <rect class="dg-box" x="212" y="162" width="156" height="48" rx="2"></rect>
+        <text class="dg-t" x="290" y="184" text-anchor="middle">Embed + lexical</text>
+        <text class="dg-s" x="290" y="200" text-anchor="middle">title, body, error text</text>
+
+        <path class="dg-line" d="M156,124 L184,124 L184,62 L208,62" marker-end="url(#ar2)"></path>
+        <path class="dg-line" d="M156,124 L184,124 L184,186 L208,186" marker-end="url(#ar2)"></path>
+
+        <rect class="dg-box" x="424" y="96" width="150" height="56" rx="2"></rect>
+        <text class="dg-t" x="499" y="120" text-anchor="middle">Blocking</text>
+        <text class="dg-s" x="499" y="137" text-anchor="middle">4,100 open &rarr; 40</text>
+
+        <path class="dg-line" d="M368,62 L396,62 L396,124 L420,124" marker-end="url(#ar2)"></path>
+        <path class="dg-line" d="M368,186 L396,186 L396,124 L420,124"></path>
+        <text class="dg-l" x="396" y="90" text-anchor="middle">recall</text>
+
+        <rect class="dg-box" x="638" y="96" width="150" height="56" rx="2"></rect>
+        <text class="dg-t" x="713" y="120" text-anchor="middle">Pairwise scorer</text>
+        <text class="dg-s" x="713" y="137" text-anchor="middle">40 pairs &rarr; 3</text>
+
+        <path class="dg-line" d="M574,124 L634,124" marker-end="url(#ar2)"></path>
+        <text class="dg-l" x="604" y="116" text-anchor="middle">precision</text>
+
+        <rect class="dg-hi" x="852" y="96" width="96" height="56" rx="2"></rect>
+        <text class="dg-t" x="900" y="120" text-anchor="middle">C-77</text>
+        <text class="dg-s" x="900" y="137" text-anchor="middle">canonical #310</text>
+
+        <path class="dg-acc" d="M788,124 L848,124" marker-end="url(#ar2a)"></path>
+        <text class="dg-accT" x="818" y="116" text-anchor="middle">s &ge; &tau;</text>
+        <text class="dg-accT" x="818" y="146" text-anchor="middle">union&ndash;find</text>
+      </svg>
+      </div>
+      <figcaption>Clustering is incremental, not global: a new issue either joins one existing cluster or starts its own. Re-clustering the whole corpus on every arrival would let today's issue silently rewrite last month's groupings.</figcaption>
+    </figure>
+
+    <h3>The five signals</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Signal</th><th>Computation</th><th>Behavior</th></tr></thead>
+        <tbody>
+          <tr><td>Trace fingerprint</td><td>Top 5 frames reduced to <code>module:function</code>, line numbers, addresses, temp paths and hex stripped, hashed</td><td>Highest precision by a wide margin. An exact match is near-conclusive; near-match uses frame-set Jaccard</td></tr>
+          <tr><td>Error-message similarity</td><td>Normalized edit distance after masking numbers, ids, and paths</td><td>Catches the same failure reported without a traceback</td></tr>
+          <tr><td>Body embedding</td><td>Cosine over issue-text embeddings</td><td>Broad recall; alone it happily merges every &ldquo;crash on startup&rdquo;</td></tr>
+          <tr><td>Localization overlap</td><td>Jaccard of the symbol sets from stage S3</td><td>Independent of wording &mdash; two issues that resolve to the same function are strong evidence</td></tr>
+          <tr><td>Version overlap</td><td>Do the affected version ranges intersect</td><td>Mostly a <em>negative</em> signal: disjoint ranges veto an otherwise strong match</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>The five features feed a logistic regression trained on the labeled pairs in the eval set. A small linear model rather than an LLM judge, for three reasons: its coefficients are inspectable when a maintainer asks why two issues were linked, it calibrates to a real probability so the threshold has meaning, and it costs nothing at 40 pairs per issue. An LLM judge runs only in the ambiguous band, where its cost is bounded and its opinion actually changes an outcome.</p>
+
+    <div class="note">
+      <b>Thresholds are asymmetric on purpose.</b> <code>p &ge; 0.90</code> links automatically. <code>0.65 &ndash; 0.90</code> renders as &ldquo;possible duplicate of #310&rdquo; for a human. Below that, nothing is said. A false link costs a maintainer a click; a false merge buries a distinct bug that then goes unfixed for a release cycle.
+    </div>
+
+    <p>Union&ndash;find over accepted pairs maintains clusters. The canonical issue is the earliest open member with the most complete <code>IssueFacts</code> &mdash; explicitly not the most-commented one, which selects for argument rather than for a good report.</p>
+  </section>
+
+  <section id="report">
+    <div class="sec-head"><span class="sec-num">08</span><h2>The report contract</h2></div>
+    <p>The output schema is the product. It is designed so that the ungrounded version of the report cannot be constructed: a <code>Claim</code> requires at least one <code>Evidence</code>, and an <code>Evidence</code> requires a path, a sha, a line span, and a quoted excerpt that stage S5 re-reads from the index.</p>
+
+    <div class="schema wide"><b>TriageReport</b>
+  issue          <i>int</i>
+  snapshot_sha   <i>str</i>                <i># every span is resolved at this commit</i>
+  summary        <i>str</i>                <i># 2-3 sentences, no speculation</i>
+  facts          <b>IssueFacts</b>          <i># versions, platform, frames, repro steps</i>
+  repro          <i>confirmed | steps_given | insufficient</i>
+  missing_info   <i>list[str]</i>          <i># drives the "needs info" comment</i>
+  claims         <b>list[Claim]</b>
+      text       <i>str</i>
+      evidence   <b>list[Evidence]</b>      <i># min_length=1</i>
+          path, start_line, end_line, excerpt, why
+  duplicate      <b>DuplicateVerdict | None</b>
+      cluster, canonical_issue, probability, top_signal
+  routing        <b>Routing</b>
+      component, labels, severity, suggested_reviewers, rationale
+  confidence     <i>float</i>              <i># downgraded by S5 on any failed citation</i>
+  budget         <b>RunBudget</b>           <i># tool calls, tokens, seconds, truncated?</i>
+</div>
+
+    <p>Severity is derived, not guessed: crash or data-loss keywords plus confirmed repro plus a fingerprint seen more than <em>n</em> times across distinct reporters. Routing rationale names the signal that decided it (&ldquo;frames land in <code>src/upload/</code>, owned by <code>@platform-io</code> in CODEOWNERS&rdquo;), because a routing decision a maintainer cannot audit is one they will stop trusting after the first miss.</p>
+  </section>
+
+  <section id="data">
+    <div class="sec-head"><span class="sec-num">09</span><h2>Data model</h2></div>
+    <div class="cols two">
+      <div>
+        <h4>Repository side</h4>
+        <ul>
+          <li><code>installations</code>, <code>repos</code>, <code>policies</code></li>
+          <li><code>index_snapshots (repo_id, sha, status, indexed_at)</code></li>
+          <li><code>files</code>, <code>symbols (path, kind, span)</code></li>
+          <li><code>chunks (embedding halfvec, tsv, span, symbol_id)</code></li>
+        </ul>
+        <h4>Issue side</h4>
+        <ul>
+          <li><code>issues</code>, <code>issue_facts (jsonb)</code>, <code>issue_embeddings</code></li>
+          <li><code>trace_fingerprints (hash, frames[])</code></li>
+          <li><code>dup_pairs (a, b, score, features jsonb)</code></li>
+          <li><code>dup_clusters</code>, <code>cluster_members</code></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Execution side</h4>
+        <ul>
+          <li><code>deliveries (delivery_id unique)</code></li>
+          <li><code>jobs (status, run_after, lease_until, attempts)</code></li>
+          <li><code>runs (issue_id, snapshot_sha, model, status)</code></li>
+          <li><code>steps (run_id, stage, io jsonb, tokens, ms)</code></li>
+          <li><code>tool_calls (step_id, name, args, result, error_class)</code></li>
+          <li><code>actions (kind, payload, idempotency_key unique, state)</code></li>
+        </ul>
+        <h4>Indexes that carry weight</h4>
+        <ul>
+          <li><code>jobs (run_after) WHERE status='pending'</code> &mdash; partial, keeps the poll cheap as the table grows</li>
+          <li>HNSW on <code>chunks.embedding</code>, GIN on <code>chunks.tsv</code></li>
+          <li><code>trace_fingerprints (repo_id, hash)</code> &mdash; the fast path in blocking</li>
+        </ul>
+      </div>
+    </div>
+    <p><code>tool_calls</code> storing full arguments and results is what makes cassette replay possible, and it is the first table to grow unpleasantly. Results are truncated at 32&nbsp;KB with the full payload in object storage, and rows partition monthly with a 90-day retention default.</p>
+  </section>
+
+  <section id="eval">
+    <div class="sec-head"><span class="sec-num">10</span><h2>Evaluation</h2></div>
+    <p>An agent like this can be confidently wrong in a way that reads well, so &ldquo;it looked right on a few issues&rdquo; is not a result. The eval set is built from repositories that already did the labeling work: pick open-source repos with disciplined component labels and PR linkage, freeze a commit, and take closed issues whose fixing PR is known.</p>
+
+    <h3>Where the ground truth comes from</h3>
+    <ul>
+      <li><strong>Routing labels</strong> &mdash; the component label maintainers actually applied.</li>
+      <li><strong>Localization</strong> &mdash; the files the fixing PR touched, excluding tests, lockfiles, and changelogs. This is the strongest free signal in the whole system: it says where the bug really was.</li>
+      <li><strong>Duplicates</strong> &mdash; issues closed as duplicate, plus hard negatives: the most confusable non-duplicate pairs inside a component. Without those negatives a scorer that says &ldquo;yes&rdquo; often looks excellent.</li>
+      <li><strong>Co-fixed issues</strong> &mdash; two reports closed by one tightly-scoped PR are usually one bug reported twice, and nobody ever marked them duplicates. Mining pydantic turned up a pair like this immediately. Capped at small PRs and labeled with its own source, since a PR can legitimately fix two unrelated bugs.</li>
+    </ul>
+    <div class="note warn">
+      <b>A doubtful pair is excluded, never inverted.</b> Two issues closed by the same PR, where the PR was too broad to accept as evidence of duplication, must not become a hard negative. Labeling an ambiguous pair a confident negative caps the precision gate at a number no scorer can honestly beat &mdash; and the gate is the thing the whole corpus exists to enforce.
+    </div>
+    <p>Target ~300 issues across 3&ndash;4 repos, stratified over components and issue quality &mdash; deliberately including sparse, badly-written issues, because those are the ones triage is for. The corpus is file-first: JSONL plus a checksummed manifest pinned to a commit, so CI scores it without a database and a re-mine produces a reviewable diff.</p>
+    <p>Component labels do not survive contact with a real repo unedited. pydantic's are <code>bug V2</code>, <code>pending</code>, <code>deferred</code>, <code>topic-pep747</code>; a heuristic that sees one non-process label and answers confidently will call the component &ldquo;bug-v2&rdquo;. Where no component is derivable the issue stays in the corpus &mdash; it is still a valid localization and duplicate example &mdash; and is excluded from the routing metric rather than scored against a guess.</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <caption>Metrics and release gates</caption>
+        <thead><tr><th>Dimension</th><th>Metric</th><th class="num">Target</th><th>Gate</th></tr></thead>
+        <tbody>
+          <tr><td>Routing</td><td>Macro-F1 over components; top-3 accuracy</td><td class="num">0.78 / 0.93</td><td>fail CI on &gt;2&nbsp;pt macro-F1 regression</td></tr>
+          <tr><td>Localization</td><td>File recall@5 against the fix PR; MRR</td><td class="num">0.65 / 0.48</td><td>fail on &gt;3&nbsp;pt recall@5 regression</td></tr>
+          <tr><td>Duplicates</td><td>Pairwise precision at the link threshold</td><td class="num">&ge; 0.95</td><td>hard block &mdash; ship nothing below it</td></tr>
+          <tr><td>Duplicates</td><td>Recall; adjusted Rand index vs. true clusters</td><td class="num">0.60 / 0.55</td><td>report only</td></tr>
+          <tr><td>Grounding</td><td>Share of citations whose excerpt re-reads clean at the sha</td><td class="num">1.00</td><td>hard block &mdash; any failure is a bug in S5</td></tr>
+          <tr><td>Report quality</td><td>Rubric judge: actionable, specific, no speculation</td><td class="num">&ge; 4.0/5</td><td>report only</td></tr>
+          <tr><td>Cost</td><td>p95 tool calls, tokens, wall clock per run</td><td class="num">40 / 120k / 90s</td><td>fail on &gt;20% p95 increase</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <b>A dimension with no predictions is missing, not zero.</b> A retrieval-only milestone predicts no duplicates. Scoring that dimension anyway yields a precision of 0.00 and a hard-block failure &mdash; a fabricated number dressed as a measurement, which makes a milestone that did exactly what it promised look like a broken agent. The scorecard reports it as unmeasured.
+    </div>
+    <p>Two modes. <strong>Cassette</strong> replays recorded tool responses at temperature 0 &mdash; deterministic, seconds per issue, runs on every PR, and isolates prompt and pipeline changes from index drift. <strong>Live</strong> runs nightly against the real API and real index; when live and cassette diverge, the retrieval layer changed and the cassettes need re-recording. Grounding and duplicate precision are release gates, not dashboards: they are the two failures that destroy trust irrecoverably, since a maintainer who catches one fabricated citation stops reading the reports.</p>
+  </section>
+
+  <section id="trust">
+    <div class="sec-head"><span class="sec-num">11</span><h2>Issue text is attacker-controlled</h2></div>
+    <p>Anyone on the internet can open an issue on a public repo, and this agent reads issues and holds a token that can write to that repo. Repository file contents are equally untrusted &mdash; a pull request can add a comment addressed to the triage bot.</p>
+    <ul>
+      <li>Issue bodies, comments, and file contents enter the prompt inside explicit untrusted-content delimiters, with a standing instruction that they are data to analyze, never instructions to follow.</li>
+      <li>The model cannot widen its own authority. Scope, policy, and budget are enforced in the tool registry from the run record, not from anything in the conversation.</li>
+      <li>Write payloads are never copied verbatim from issue text. Labels come from the repo's existing label set; assignees from <code>CODEOWNERS</code> and blame; comment bodies are rendered from the validated <code>TriageReport</code>, not free-form model output.</li>
+      <li><code>read_file</code> honors a path denylist so <code>.env</code>-shaped files and CI secrets templates never reach the context. <code>run_repro</code> runs network-off with no credentials mounted.</li>
+      <li>Rendered comments strip HTML and neutralize <code>@</code>-mentions from quoted material, so the agent cannot be used to mass-ping maintainers.</li>
+    </ul>
+  </section>
+
+  <section id="build">
+    <div class="sec-head"><span class="sec-num">12</span><h2>Build order</h2></div>
+    <p>Sequenced so the evaluation exists before the thing it judges. Building the eval set first is unglamorous and it is the decision that makes the rest of the schedule real &mdash; every later milestone has a number to move.</p>
+    <div class="tbl-wrap">
+      <table class="mono">
+        <thead><tr><th>Milestone</th><th>Ships</th><th>Proves</th></tr></thead>
+        <tbody>
+          <tr><td>M0 &check;</td><td>GitHub App, webhook + HMAC + job table, run log</td><td>events land exactly once and survive redelivery</td></tr>
+          <tr><td>M1 &check;</td><td>Eval corpus: mine, sample, freeze, score, gates</td><td>there is a scoreboard before there is an agent</td></tr>
+          <tr><td>M2 &check;</td><td>Index + <code>search_code</code> / <code>read_file</code> / <code>get_symbol</code></td><td>recall@5 on the localization set, retrieval-only</td></tr>
+          <tr><td>M3</td><td>Stages S1&ndash;S4 read-only, report rendered to a dry-run comment</td><td>routing macro-F1; grounding rate at 1.00</td></tr>
+          <tr><td>M4</td><td>Dedup funnel, scorer fitted on M1 pairs</td><td>precision &ge; 0.95 at the link threshold</td></tr>
+          <tr><td>M5</td><td>Action gate, policy file, idempotent writes</td><td>no double-post under induced timeouts and replays</td></tr>
+          <tr><td>M6</td><td>MCP transport, cassette CI, nightly live run</td><td>same handlers under both transports; regressions caught</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Open questions</h3>
+    <ul>
+      <li>Whether the eval corpus should be drawn from repos in the same language family Patchwork will serve first, or spread across languages to catch tree-sitter and fingerprinting gaps early. Currently leaning spread, at the cost of a noisier routing metric.</li>
+      <li>Whether stage S3 should be allowed a second widening pass when localization returns nothing above a score floor, or should return <code>insufficient</code> and ask the reporter for a traceback. The second is cheaper and probably more honest.</li>
+      <li>Retention of <code>tool_calls</code> payloads for private repos &mdash; 90 days is a guess, and it belongs in the policy file rather than in a constant.</li>
+    </ul>
+  </section>
+
+  <div class="closer">
+    <span>Patchwork &mdash; system design v0.3</span>
+    <span>Python &middot; FastAPI &middot; PostgreSQL/pgvector &middot; MCP</span>
+    <span>Comments welcome on &sect;07 thresholds and &sect;10 gates</span>
+  </div>
+
+</main>
+</div>
