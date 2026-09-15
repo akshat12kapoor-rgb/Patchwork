@@ -93,6 +93,17 @@ class Policy:
 class Budget:
     max_tool_calls: int = 40
     used: int = 0
+    # Set when a stage declined to start work because too little budget was left.
+    # Inferring this from `remaining == 0` under-reports it: a stage that stopped short
+    # of its reserve leaves budget unspent and would look like a complete run.
+    starved: bool = False
+
+    def stop_at(self, floor: int) -> bool:
+        """True when fewer than `floor` calls remain, recording that this happened."""
+        if self.remaining <= floor:
+            self.starved = True
+            return True
+        return False
 
     def spend(self) -> None:
         if self.used >= self.max_tool_calls:

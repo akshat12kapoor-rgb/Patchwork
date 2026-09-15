@@ -1,8 +1,8 @@
 """The triage worker.
 
-M0 shape only: lease a job, open a run, close it. The staged agent loop (S1-S5) is
-wired into `handle_triage_issue` at M3; until then a run records that the event was
-seen and what it would have triaged.
+Leases a job, opens a run, and drives the staged pipeline (S1-S5) over the repository
+snapshot. Writes never leave the loop: the pipeline proposes actions and the gate
+applies repo policy afterwards.
 """
 
 from __future__ import annotations
@@ -12,14 +12,17 @@ import os
 import signal
 import socket
 import time
+from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from patchwork.config import get_settings
 from patchwork.db import session_scope
 from patchwork.jobs.queue import complete, fail, lease, reap_expired_leases
-from patchwork.models import Job, RunStatus
+from patchwork.models import IndexSnapshot, Job, RunStatus, SnapshotStatus
+from patchwork.pipeline.run import TriageInput, run_triage
 from patchwork.runs.recorder import finish_run, open_run
 
 log = logging.getLogger("patchwork.worker")
@@ -39,20 +42,59 @@ def worker_id() -> str:
     return f"{socket.gethostname()}:{os.getpid()}"
 
 
+def latest_snapshot(session: Session, repo: str) -> IndexSnapshot | None:
+    return session.execute(
+        select(IndexSnapshot)
+        .where(IndexSnapshot.repo == repo, IndexSnapshot.status == SnapshotStatus.ready.value)
+        .order_by(IndexSnapshot.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+
 def handle_triage_issue(session: Session, job: Job) -> dict:
-    repo = job.payload.get("repo")
-    issue_number = job.payload.get("issue_number")
-    run = open_run(session, job_id=job.id, repo_id=None, issue_number=issue_number)
-    # M3 replaces this with the staged pipeline; the run log shape does not change.
-    report = {
-        "stub": True,
-        "repo": repo,
-        "issue": issue_number,
-        "trigger": job.payload.get("trigger"),
-        "note": "pipeline lands at M3",
+    settings = get_settings()
+    repo = job.payload["repo"]
+    issue_number = job.payload["issue_number"]
+    snapshot = latest_snapshot(session, repo)
+
+    run = open_run(
+        session,
+        job_id=job.id,
+        repo_id=None,
+        issue_number=issue_number,
+        snapshot_sha=snapshot.sha if snapshot else None,
+    )
+    if snapshot is None:
+        # Not a failure: the repo has not been indexed yet, and retrying the job would
+        # only burn attempts until it is.
+        finish_run(
+            session,
+            run,
+            status=RunStatus.incomplete,
+            report={"repo": repo, "issue": issue_number, "note": "no ready snapshot"},
+        )
+        return {"run_id": run.id, "skipped": "no snapshot"}
+
+    outcome = run_triage(
+        session,
+        TriageInput(
+            repo=repo,
+            issue_number=issue_number,
+            title=job.payload.get("title", ""),
+            body=job.payload.get("body", ""),
+            snapshot_id=snapshot.id,
+            snapshot_sha=snapshot.sha,
+            root=Path(settings.checkout_root) / repo,
+            repo_url=f"https://github.com/{repo}",
+        ),
+        run=run,
+        max_tool_calls=settings.max_tool_calls,
+    )
+    return {
+        "run_id": run.id,
+        "claims": len(outcome.report.claims),
+        "grounding": outcome.report.verification.grounding_rate,
     }
-    finish_run(session, run, status=RunStatus.incomplete, report=report)
-    return {"run_id": run.id}
 
 
 def handle_reindex_repo(session: Session, job: Job) -> dict:

@@ -1,0 +1,185 @@
+{
+  "routing": {
+    "pydantic/pydantic#8998": [
+      "pep747",
+      "backport-2.13",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#11329": [
+      "pep747",
+      "backport-2.13"
+    ],
+    "pydantic/pydantic#12090": [
+      "pep747",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#12960": [
+      "pep747",
+      "backport-2.13",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#13017": [
+      "pep747",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#13089": [
+      "pep747",
+      "backport-2.13",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#13207": [
+      "pep747",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#13729": [
+      "pep747",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#13764": [
+      "pep747",
+      "backport-2.13",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#13771": [
+      "pep747",
+      "backport-2.13",
+      "mypy-plugin"
+    ],
+    "pydantic/pydantic#13780": [
+      "pep747",
+      "mypy-plugin"
+    ]
+  },
+  "localization": {
+    "pydantic/pydantic#8998": [
+      "pydantic/_internal/_config.py",
+      "pydantic-core/src/input/input_abstract.rs",
+      "pydantic-core/src/input/input_python.rs",
+      "pydantic-core/python/pydantic_core/core_schema.py",
+      "pydantic/type_adapter.py"
+    ],
+    "pydantic/pydantic#11329": [
+      "pydantic-core/tests/validators/test_arguments.py",
+      "tests/test_dataclasses.py",
+      "pydantic/deprecated/decorator.py",
+      "pydantic/_internal/_generate_schema.py",
+      "pydantic/_internal/_model_construction.py"
+    ],
+    "pydantic/pydantic#12090": [
+      "pydantic/v1/schema.py",
+      "pydantic/_internal/_model_construction.py",
+      "pydantic/_internal/_generate_schema.py",
+      "pydantic/v1/main.py"
+    ],
+    "pydantic/pydantic#12960": [
+      "pydantic-core/tests/test_schema_functions.py",
+      "pydantic-core/tests/validators/test_enums.py",
+      "pydantic/_internal/_model_construction.py",
+      "pydantic/_internal/_generate_schema.py"
+    ],
+    "pydantic/pydantic#13017": [
+      "pydantic/json_schema.py",
+      "pydantic/_internal/_generate_schema.py",
+      "pydantic/_internal/_known_annotated_metadata.py"
+    ],
+    "pydantic/pydantic#13089": [
+      "pydantic/_internal/_generate_schema.py",
+      "pydantic/v1/schema.py",
+      "pydantic-core/src/serializers/infer.rs",
+      "pydantic/_internal/_model_construction.py"
+    ],
+    "pydantic/pydantic#13207": [
+      "pydantic/_internal/_model_construction.py",
+      "pydantic/_internal/_generate_schema.py",
+      "pydantic/v1/validators.py",
+      "pydantic/main.py"
+    ],
+    "pydantic/pydantic#13729": [
+      "tests/types/unions/test_union.py",
+      "pydantic-core/tests/serializers/test_any.py",
+      "pydantic/_internal/_validators.py",
+      "pydantic/v1/validators.py",
+      "pydantic/_internal/_model_construction.py"
+    ],
+    "pydantic/pydantic#13764": [
+      "pydantic/_internal/_known_annotated_metadata.py",
+      "pydantic-core/src/input/input_python.rs",
+      "pydantic/_internal/_generate_schema.py"
+    ],
+    "pydantic/pydantic#13771": [
+      "pydantic-core/tests/validators/test_callable.py",
+      "pydantic/_internal/_generate_schema.py",
+      "pydantic/validate_call_decorator.py",
+      "pydantic/_internal/_validate_call.py"
+    ],
+    "pydantic/pydantic#13780": [
+      "pydantic/_internal/_model_construction.py",
+      "pydantic/_internal/_dataclasses.py",
+      "pydantic/_internal/_generate_schema.py",
+      "pydantic/v1/validators.py",
+      "pydantic/main.py"
+    ]
+  },
+  "grounding": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "cost": {
+    "p95_tool_calls": 14,
+    "p95_tokens": 0,
+    "p95_seconds": 0.629
+  }
+}

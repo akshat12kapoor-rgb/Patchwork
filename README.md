@@ -7,7 +7,7 @@ file spans at a pinned commit.
 The full system design is in [`docs/design.html`](docs/design.html) — open it in a
 browser. Section numbers referenced in code comments (`§05`, `S3`, `M2`) point there.
 
-## Status: M0, M1, M2
+## Status: M0, M1, M2, M3
 
 M0 is the ingestion floor. What works today:
 
@@ -71,11 +71,53 @@ issue moves recall by 0.09, and the fusion weights were chosen while looking at 
 same issues. The default embedder is a deterministic hashing baseline, not a language
 model — the vector layer's plumbing is real, its semantics are not.
 
+**M3 — the triage pipeline.** Five bounded stages, each checkpointed to the run log:
+
+| | Stage | Tool calls |
+| --- | --- | --- |
+| S1 | Normalize — issue text to `IssueFacts`, including what's *missing* | 0 |
+| S2 | Recall duplicates — blocking only; M4 scores them | 0 |
+| S3 | Localize — frames, then error strings, then paraphrase | ≤ 24 |
+| S4 | Synthesize — the `TriageReport` | 0 |
+| S5 | Verify — re-read every citation, drop what fails | 1/citation |
+
+The output schema is the product: a `Claim` requires at least one `Evidence`, and an
+`Evidence` requires a path, a span and a quoted excerpt that S5 re-reads from the
+snapshot. An uncited claim is unrepresentable, not merely discouraged.
+
+Two synthesizers behind one protocol. `DeterministicSynthesizer` builds the report from
+retrieved evidence with no model; `ModelSynthesizer` asks Claude (`claude-opus-5`,
+adaptive thinking, structured outputs). S5 verifies both identically — grounding is
+enforced by the pipeline, not trusted to whatever wrote the claims.
+
+```bash
+python scripts/triage_eval.py --snapshot 3 --corpus corpora/pydantic-sample \
+  --root /tmp/pydantic --out runs/m3.json --loo
+patchwork-eval score --corpus corpora/pydantic-sample --predictions runs/m3.json
+```
+
+On the pydantic sample, rules-only (no model), leave-one-out routing:
+
+| metric | value | gate |
+| --- | --- | --- |
+| grounding.rate | **1.00** | PASS (hard block) |
+| routing.macro_f1 / top3 | 0.222 / 0.500 | FAIL — n=4 labelled issues |
+| localization.recall_at_5 | 0.356 | FAIL vs 0.65 |
+| cost p95 | 14 calls / 0.63 s | PASS |
+
+Grounding clears its hard block, and that is the gate M3 exists to prove. Read the 1.00
+precisely: the rule-based synthesizer cites only text it just read, so it *should*
+ground perfectly — what the number demonstrates is that the verification stage runs
+end-to-end. A test that injects a fabricated citation is what shows the check bites:
+the claim is dropped, grounding falls to 0.00, and the comment says it found nothing.
+
+Localization is measured here on what the report *cites* (capped at 5 spans), not on
+what retrieval returned, so it sits below M2's raw 0.394 by construction.
+
 What is stubbed, by milestone:
 
 | Milestone | Lands |
 | --------- | ----- |
-| M3 | Stages S1–S4 read-only, report rendered to a dry-run comment |
 | M4 | Duplicate funnel and the pairwise scorer |
 | M5 | Action gate, `.patchwork/policy.yml`, idempotent writes to GitHub |
 | M6 | MCP transport, cassette CI, nightly live run |
@@ -152,6 +194,15 @@ src/patchwork/
   tools/
     registry.py      typed IO, scopes, budgets, error classes
     repo.py          search_code, read_file, get_symbol
+  pipeline/
+    contract.py      TriageReport; evidence-or-it-didn't-happen
+    facts.py         S1 normalize (deterministic)
+    duplicates.py    S2 blocking
+    run.py           S3 localize + orchestration, checkpointed
+    synthesize.py    S4, rule-based and model-backed
+    verify.py        S5 grounding check
+    routing.py       cited files -> component, fitted on dev
+    render.py        the triage comment
   eval/
     github.py        read-only GitHub client, HTTP or recorded fixtures
     mine.py          issue -> component, fix files, duplicate marks
@@ -184,3 +235,7 @@ docs/design.html     system design
   dimension manufactures a number and dresses it as a measurement.
 - **A retrieval layer that fires on everything is worse than one that never fires.**
   Fusion trusts rank 1; a non-discriminative match there outranks every real result.
+- **Grounding is enforced by the pipeline, never trusted to the writer.** S5 re-reads
+  every citation whether a model or a rule produced it.
+- **Comment bodies are rendered from the validated report, never from issue text.**
+  `@`-mentions in quoted material are defused; otherwise the agent is a mass-ping tool.
