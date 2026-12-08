@@ -14,7 +14,28 @@ def test_the_snapshot_records_what_it_indexed(indexed):
     assert indexed.chunk_count >= indexed.file_count
 
 
-def test_secrets_and_binaries_are_never_indexed(session, indexed):
+def test_secrets_and_binaries_are_never_indexed(tmp_path):
+    """Asserted against walk_repo directly, with the files written here.
+
+    The fixture repo cannot carry a `.env`: the project's own .gitignore matches that
+    name at any depth, so it is never committed and a fresh clone would make this test
+    pass by the file's absence rather than by the exclusion working.
+    """
+    from patchwork.index.store import walk_repo
+
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("def handler():\n    return 1\n")
+    (tmp_path / ".env").write_text("SECRET_TOKEN=hunter2\n")
+    (tmp_path / "id_rsa").write_text("-----BEGIN OPENSSH PRIVATE KEY-----\n")
+    (tmp_path / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00binary")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "dep.js").write_text("module.exports = 1\n")
+
+    walked = {path for path, _ in walk_repo(tmp_path)}
+    assert walked == {"src/app.py"}
+
+
+def test_the_fixture_repo_is_indexed_without_surprises(session, indexed):
     from sqlalchemy import text
 
     paths = {
@@ -24,7 +45,8 @@ def test_secrets_and_binaries_are_never_indexed(session, indexed):
         ).all()
     }
     assert "src/upload/retry.py" in paths
-    assert ".env" not in paths  # not a recognized source extension
+    assert "src/api/server.go" in paths
+    assert not any(p.startswith(".") for p in paths)
 
 
 def test_lexical_search_matches_a_split_identifier(session, indexed):
