@@ -7,3 +7,7 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+
+# Nightly workflow scratch: repo checkouts and the snapshot ids it indexes.
+checkouts/
+snapshots.json

@@ -11,9 +11,14 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.orm import Session
 
+from patchwork.dedup.cluster import ClusterIndex
+from patchwork.dedup.features import IssueView
+from patchwork.dedup.funnel import LINK_THRESHOLD, SUGGEST_THRESHOLD, run_funnel
+from patchwork.dedup.scorer import DuplicateScorer
 from patchwork.index.localize import extract_literals
 from patchwork.index.query import path_hints, salient_text
 from patchwork.index.search import Hit
@@ -31,7 +36,7 @@ from patchwork.pipeline.render import render_comment
 from patchwork.pipeline.synthesize import Synthesizer, default_synthesizer
 from patchwork.pipeline.verify import verify
 from patchwork.runs.recorder import finish_run, propose_action, record_step, record_tool_call
-from patchwork.tools import Budget, Policy, ToolContext, registry
+from patchwork.tools import Budget, Policy, ToolContext
 
 # The design caps localization at 24 calls. Reading the spans and then verifying them
 # each cost one call per span, and S5 must never be the stage that runs out of budget --
@@ -40,7 +45,6 @@ LOCALIZE_CALL_CAP = 24
 EVIDENCE_SPANS = 5
 VERIFY_RESERVE = EVIDENCE_SPANS
 LOCALIZE_FLOOR = EVIDENCE_SPANS + VERIFY_RESERVE
-DUPLICATE_LINK_THRESHOLD = 0.90
 
 
 @dataclass
@@ -66,7 +70,7 @@ class TriageOutcome:
 
 def _call(ctx: ToolContext, session: Session, run: Run | None, name: str, args: dict, step):
     """One tool call, recorded. The run log is the only record a replay will have."""
-    result = registry.call(name, args, ctx)
+    result = ctx.call(name, args)
     if run is not None:
         record_tool_call(
             session,
@@ -192,6 +196,9 @@ def run_triage(
     policy: Policy | None = None,
     max_tool_calls: int = 40,
     run: Run | None = None,
+    scorer: DuplicateScorer | None = None,
+    clusters: ClusterIndex | None = None,
+    tool_registry: Any | None = None,
 ) -> TriageOutcome:
     started = time.perf_counter()
     synthesizer = synthesizer or default_synthesizer()
@@ -202,6 +209,7 @@ def run_triage(
         policy=policy or Policy(),
         budget=Budget(max_tool_calls=max_tool_calls),
         run_id=run.id if run else None,
+        registry=tool_registry,
     )
 
     # S1 -- normalize (no tool calls; deterministic, so replay is free)
@@ -216,17 +224,55 @@ def run_triage(
             duration_ms=int((time.perf_counter() - stage_started) * 1000),
         )
 
-    # S2 -- recall duplicates (blocking only; M4 scores them)
+    # S2 -- recall duplicates: blocking, then the fitted scorer when one is supplied
     stage_started = time.perf_counter()
     candidates: list[Candidate] = block_candidates(
         facts=issue_facts, title=inp.title, body=inp.body, corpus=inp.corpus
     )
+    duplicate = None
+    funnel = None
+
+    if scorer is not None and scorer.fitted and inp.corpus:
+        view = IssueView.build(
+            number=inp.issue_number, title=inp.title, body=inp.body, facts=issue_facts
+        )
+        others = [
+            IssueView.build(number=n, title=t, body=b, facts=f) for n, t, b, f in inp.corpus
+        ]
+        funnel = run_funnel(view, others, scorer, clusters=clusters)
+        best = funnel.best
+        if best is not None and best.probability >= SUGGEST_THRESHOLD:
+            # Below the link threshold this still renders as "possible duplicate" for a
+            # human; the comment template never closes anything either way.
+            duplicate = DuplicateVerdict(
+                canonical_issue=best.other,
+                probability=best.probability,
+                top_signal=best.top_signal,
+                cluster=funnel.cluster_id,
+            )
+        candidates = [
+            Candidate(number=s.other, title="", similarity=s.probability, shared_frames=0)
+            for s in funnel.scored
+        ]
+    elif candidates and candidates[0].shared_frames:
+        # No fitted model: only an exact frame overlap is strong enough to propose.
+        duplicate = DuplicateVerdict(
+            canonical_issue=candidates[0].number,
+            probability=LINK_THRESHOLD,
+            top_signal=candidates[0].signal,
+        )
+
     if run:
         record_step(
             session,
             run,
             stage="S2_recall_duplicates",
-            io={"candidates": [c.number for c in candidates[:10]], "corpus": len(inp.corpus)},
+            io={
+                "candidates": [c.number for c in candidates[:10]],
+                "corpus": len(inp.corpus),
+                "scorer": scorer.to_dict()["trained_on"] if scorer and scorer.fitted else None,
+                "verdict": duplicate.model_dump() if duplicate else None,
+            },
             duration_ms=int((time.perf_counter() - stage_started) * 1000),
         )
 
@@ -260,16 +306,6 @@ def run_triage(
             tokens_in=synthesis.usage.tokens_in,
             tokens_out=synthesis.usage.tokens_out,
             duration_ms=int((time.perf_counter() - stage_started) * 1000),
-        )
-
-    duplicate = None
-    if candidates and candidates[0].shared_frames:
-        # Only an exact frame overlap is strong enough to propose at this milestone;
-        # anything softer waits for M4's calibrated scorer.
-        duplicate = DuplicateVerdict(
-            canonical_issue=candidates[0].number,
-            probability=DUPLICATE_LINK_THRESHOLD,
-            top_signal=candidates[0].signal,
         )
 
     report = TriageReport(

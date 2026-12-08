@@ -1,0 +1,126 @@
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # Everything that needs no database. Runs on every push, fast, and is the gate most
+  # changes will actually trip.
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install -e ".[dev]"
+      - name: ruff
+        run: ruff check .
+      - name: tests that need no database
+        run: pytest -m "not db" -q
+
+  # The db-marked tests skip silently without Postgres, so they need their own job or
+  # they are never run at all.
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: patchwork
+          POSTGRES_PASSWORD: patchwork
+          POSTGRES_DB: patchwork
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U patchwork"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PATCHWORK_DATABASE_URL: postgresql+psycopg://patchwork:patchwork@localhost:5432/patchwork
+      PATCHWORK_TEST_DATABASE_URL: postgresql+psycopg://patchwork:patchwork@localhost:5432/patchwork_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install -e ".[dev]"
+      - name: create the test database and extensions
+        run: |
+          PGPASSWORD=patchwork createdb -h localhost -U patchwork patchwork_test
+          for db in patchwork patchwork_test; do
+            PGPASSWORD=patchwork psql -h localhost -U patchwork -d "$db" \
+              -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+          done
+      - name: migrations apply and match the models
+        run: |
+          alembic upgrade head
+          alembic check
+      - name: database-backed tests
+        run: pytest -m db -q
+      - name: the whole suite
+        run: pytest -q
+
+  # The two release gates the design calls hard blocks. A gate nothing runs is not a
+  # gate, which is why this job exists separately from the test suite.
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install -e ".[dev]"
+      - name: the frozen corpus matches its manifest
+        run: patchwork-eval verify --corpus corpora/v1
+      - name: duplicate precision at the operating point
+        run: |
+          # Refit from the committed corpus and gate on *that* result. Checking a
+          # committed report instead would let a corpus change pass on a stale number.
+          python scripts/dedup_fit.py --corpus corpora/v1 \
+            --out /tmp/dedup-model.json --target-precision 0.95
+          python - <<'PY'
+          import json, pathlib, sys
+          report = pathlib.Path("/tmp/dedup-model.report.json")
+          if not report.exists():
+              print("the fit produced no report; the gate cannot be checked")
+              sys.exit(1)
+          data = json.loads(report.read_text())
+          test = data.get("test")
+          if not test:
+              print("this corpus has no held-out duplicate pairs: precision is "
+                    "unvalidated, which is a corpus problem and not a pass")
+              sys.exit(1)
+          if test["precision"] < 0.95:
+              print(f"duplicate precision {test['precision']} is below the 0.95 hard block")
+              sys.exit(1)
+          print(f"duplicate precision {test['precision']} clears the gate "
+                f"at threshold {data['threshold']:.4f}")
+          PY
+
+      - name: the committed model reproduces the fit
+        run: |
+          # A model artifact that no longer matches the corpus it claims to come from
+          # would be scoring production with weights nobody validated.
+          python - <<'PY'
+          import json, pathlib, sys
+          committed = pathlib.Path("corpora/v1/dedup-model.json")
+          if not committed.exists():
+              print("no committed model; skipping the reproduction check")
+              sys.exit(0)
+          a = json.loads(committed.read_text())
+          b = json.loads(pathlib.Path("/tmp/dedup-model.json").read_text())
+          drift = [
+              k for k in ("weights", "bias", "means", "stds")
+              if json.dumps(a.get(k)) != json.dumps(b.get(k))
+          ]
+          if drift:
+              print(f"committed model no longer reproduces from the corpus: {drift}")
+              sys.exit(1)
+          print("committed model reproduces exactly")
+          PY
+      - name: citation grounding
+        run: pytest -q -k "grounding or fabricat or verif" -m "not db"

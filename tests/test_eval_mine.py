@@ -230,3 +230,36 @@ def test_limits_count_issues_and_merged_prs_not_raw_api_items(github):
     merged = list(github.merged_pulls(REPO, limit=4))
     assert len(merged) == 4
     assert all(p["merged_at"] for p in merged)
+
+
+def test_the_duplicate_search_pulls_in_the_canonical_it_points_at(github, monkeypatch):
+    """A duplicate whose partner is outside the corpus yields no pair at all, so
+    searching for duplicates without fetching what they duplicate finds nothing."""
+    from patchwork.eval.mine import mine_duplicates
+
+    searched = [
+        {"number": 102, "title": "Upload retry never times out", "body": "same as the other",
+         "labels": [{"name": "duplicate"}], "created_at": "", "closed_at": ""},
+    ]
+    monkeypatch.setattr(github, "search_duplicates", lambda repo, limit=200: iter(searched))
+    monkeypatch.setattr(
+        github, "issue",
+        lambda repo, number: {"number": number, "title": "Uploads hang forever",
+                              "body": "the original", "labels": [], "created_at": "",
+                              "closed_at": ""},
+    )
+
+    mined = {i.number: i for i in mine_duplicates(github, REPO)}
+    assert set(mined) == {101, 102}
+    assert mined[102].duplicate_of == 101
+    assert mined[101].duplicate_of is None
+
+
+def test_a_duplicate_with_no_discoverable_canonical_is_skipped(github, monkeypatch):
+    from patchwork.eval.mine import mine_duplicates
+
+    monkeypatch.setattr(
+        github, "search_duplicates",
+        lambda repo, limit=200: iter([{"number": 105, "title": "t", "body": "b", "labels": []}]),
+    )
+    assert list(mine_duplicates(github, REPO)) == []

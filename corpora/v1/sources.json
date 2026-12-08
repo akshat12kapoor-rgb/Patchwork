@@ -1,0 +1,5 @@
+{
+  "apache/airflow": "ae17954591712c8ddbf23cae7aff7dbb227390da",
+  "prefecthq/prefect": "aed3e1c496cb2f68aad1c94f20202aede9e83842",
+  "pydantic/pydantic": "84e14d21349f98ac68a3de7d0df7d8904f591b5f"
+}

@@ -150,19 +150,47 @@ def threshold_for_precision(
     scores: dict[tuple[int, int], float],
     *,
     target_precision: float = 0.95,
+    prefer: str = "margin",
 ) -> tuple[float, dict[str, Any]]:
-    """The lowest threshold that still clears the precision gate, and its metrics.
+    """A threshold that clears the precision gate, and its metrics at that point.
 
-    Reported this way round on purpose: the gate is fixed by what a false merge costs a
-    maintainer, and recall is whatever is left over at that operating point.
+    The gate is fixed by what a false merge costs a maintainer; recall is whatever is
+    left over. How the threshold is picked among the ones that qualify matters more
+    than it looks on a small split:
+
+    `recall` takes the lowest qualifying threshold, maximizing recall. It sits right on
+    top of the highest-scoring negative, so a single new negative just above it flips
+    the gate -- the most fragile choice available, and the one that does not transfer.
+
+    `margin` (the default) takes the midpoint between the highest-scoring negative that
+    must stay out and the lowest-scoring positive that should come in. It gives up
+    recall for a threshold that survives contact with pairs the fit never saw.
     """
     candidates = sorted({round(s, 4) for s in scores.values()} | {0.0, 1.0})
-    best = (1.0, dedup_metrics(gold, scores, threshold=1.0))
-    for threshold in candidates:
-        result = dedup_metrics(gold, scores, threshold=threshold)
-        if result["precision"] >= target_precision and result["recall"] > best[1]["recall"]:
-            best = (threshold, result)
-    return best
+    qualifying = [
+        (t, dedup_metrics(gold, scores, threshold=t))
+        for t in candidates
+        if dedup_metrics(gold, scores, threshold=t)["precision"] >= target_precision
+    ]
+    if not qualifying:
+        return 1.0, dedup_metrics(gold, scores, threshold=1.0)
+
+    if prefer == "recall":
+        return max(qualifying, key=lambda pair: pair[1]["recall"])
+
+    floor = max(qualifying, key=lambda pair: pair[1]["recall"])[0]
+    negatives_below = [
+        s for pair, s in scores.items() if not gold.get(pair, False) and s < floor
+    ]
+    positives_above = [
+        s for pair, s in scores.items() if gold.get(pair, False) and s >= floor
+    ]
+    if negatives_below and positives_above:
+        midpoint = round((max(negatives_below) + min(positives_above)) / 2, 4)
+        result = dedup_metrics(gold, scores, threshold=midpoint)
+        if result["precision"] >= target_precision:
+            return midpoint, result
+    return floor, dedup_metrics(gold, scores, threshold=floor)
 
 
 def adjusted_rand_index(gold: dict[Key, Any], predicted: dict[Key, Any]) -> float:

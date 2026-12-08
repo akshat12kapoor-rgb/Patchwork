@@ -1,0 +1,25 @@
+{
+  "files": {
+    "issues.jsonl": {
+      "records": 355,
+      "sha256": "d00fe15aad7938d0f4796ec022974bf1b0ba4ed6aa1f844a89a94423cdcc2ae3"
+    },
+    "mined.jsonl": {
+      "records": 706,
+      "sha256": "e1f76cd0082255c83d55045bd2d46143907004a46b0e90f17a574f133ab818a9"
+    },
+    "pairs.jsonl": {
+      "records": 195,
+      "sha256": "8e0f4986f0fbb2f24db57ded5a754fdc1275e251497544e89cdcb11270ce3b23"
+    }
+  },
+  "format": 1,
+  "frozen_at": "2026-12-08T14:47:03.702248+00:00",
+  "name": "m4-v1",
+  "notes": "3 repos; 706 issues mined (450 sampled + 295 from the duplicate search); 355 sampled, 49 duplicate pairs, 146 hard negatives",
+  "repos": {
+    "apache/airflow": "ae17954591712c8ddbf23cae7aff7dbb227390da",
+    "prefecthq/prefect": "aed3e1c496cb2f68aad1c94f20202aede9e83842",
+    "pydantic/pydantic": "84e14d21349f98ac68a3de7d0df7d8904f591b5f"
+  }
+}

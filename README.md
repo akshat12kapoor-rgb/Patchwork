@@ -7,7 +7,7 @@ file spans at a pinned commit.
 The full system design is in [`docs/design.html`](docs/design.html) — open it in a
 browser. Section numbers referenced in code comments (`§05`, `S3`, `M2`) point there.
 
-## Status: M0, M1, M2, M3
+## Status: M0 – M6
 
 M0 is the ingestion floor. What works today:
 
@@ -114,13 +114,70 @@ the claim is dropped, grounding falls to 0.00, and the comment says it found not
 Localization is measured here on what the report *cites* (capped at 5 spans), not on
 what retrieval returned, so it sits below M2's raw 0.394 by construction.
 
-What is stubbed, by milestone:
+**M4 — the duplicate funnel.** Recall-first blocking, then a precision-first scorer:
+logistic regression over seven signals, class-weighted, fully deterministic, with
+inspectable coefficients so "why were these linked" has an answer a maintainer can
+check. The trace fingerprint dominates — two tracebacks through the same function are
+evidence in a way two issues using the same nouns are not.
 
-| Milestone | Lands |
-| --------- | ----- |
-| M4 | Duplicate funnel and the pairwise scorer |
-| M5 | Action gate, `.patchwork/policy.yml`, idempotent writes to GitHub |
-| M6 | MCP transport, cassette CI, nightly live run |
+```bash
+python scripts/dedup_fit.py --corpus corpora/v1 --out corpora/v1/dedup-model.json
+```
+
+The operating point is chosen on dev, then reported on test. Thresholds are asymmetric
+on purpose: the gate is fixed by what a false merge costs a maintainer, and recall is
+whatever is left over.
+
+Corpus `corpora/v1`: 3 repos, 706 issues mined, 355 sampled, **49 duplicate pairs and
+146 hard negatives**. Measured on the held-out test split at the dev-chosen threshold
+of 0.6992:
+
+| metric | value | gate |
+| --- | --- | --- |
+| dedup.precision | **0.762** | **FAIL** — hard block at 0.95 |
+| dedup.recall | 0.327 | target 0.60 |
+| dedup.ari | 0.437 | target 0.55 |
+
+**The precision gate is not met, and CI is red because of it.** That is the system
+working: the gate exists so this number cannot be talked past. The diagnosis is
+specific, and visible in the fitted coefficients:
+
+```
+title_trigram          +1.2526
+version_disjoint       -0.6947
+fingerprint_exact      +0.4791
+body_cosine            +0.4407
+frame_jaccard          +0.1538
+error_similarity       +0.0055
+localization_overlap   +0.0000
+```
+
+The design leans hardest on the trace fingerprint, but real duplicate pairs rarely
+carry tracebacks in *both* members, so `title_trigram` dominates — and the hard
+negatives are generated from lexical title and body overlap, which is the same signal.
+The scorer is being asked to beat adversarial negatives using only the feature they
+were built to defeat. `localization_overlap` is flat zero because computing it means
+indexing all three repos and localizing every issue; that is the identified next step,
+and it is the one signal in the set that is independent of wording.
+
+**M5 — the action gate.** Nothing reaches GitHub from inside the agent loop. The
+pipeline proposes; the gate applies `.patchwork/policy.yml` from the target repo
+afterwards — autonomy level, protected labels, per-issue write ceiling — and only then
+writes. GitHub has no idempotency header, so every comment carries a marker derived from
+its idempotency key and the writer looks for that marker before posting: a retry after a
+lost response finds its own first attempt instead of double-posting on someone's issue.
+
+**M6 — two transports and a CI that runs the gates.** The MCP server registers the same
+`ToolSpec` objects the HTTP route serves, with schemas derived from the same Pydantic
+models; a test asserts the two tool lists are identical, because if they diverge the
+evaluation stops measuring what the model actually reaches. Cassettes record a run's
+tool calls and replay it with no database, no index and no network — a call the cassette
+does not hold is a loud failure, not an empty result.
+
+```bash
+patchwork-mcp                      # stdio transport
+pytest -m "not db"                 # what CI runs on every push
+```
 
 ## Quickstart
 
@@ -194,6 +251,19 @@ src/patchwork/
   tools/
     registry.py      typed IO, scopes, budgets, error classes
     repo.py          search_code, read_file, get_symbol
+  dedup/
+    features.py      the five signals, none touching gold labels
+    scorer.py        class-weighted logistic regression, deterministic
+    cluster.py       incremental union-find, canonical selection
+    funnel.py        blocking -> scoring -> clustering
+  gate/
+    policy.py        .patchwork/policy.yml
+    apply.py         policy in, writes out, replayable
+  github/
+    writes.py        exactly-once comments via an idempotency marker
+  mcp/
+    server.py        the registry's second transport
+  cassette.py        record a run's tool calls, replay it offline
   pipeline/
     contract.py      TriageReport; evidence-or-it-didn't-happen
     facts.py         S1 normalize (deterministic)
@@ -239,3 +309,9 @@ docs/design.html     system design
   every citation whether a model or a rule produced it.
 - **Comment bodies are rendered from the validated report, never from issue text.**
   `@`-mentions in quoted material are defused; otherwise the agent is a mass-ping tool.
+- **A malformed policy file is an error, not a default.** Falling back would hand the
+  agent more authority than a repo that tried to restrict it intended.
+- **One arrival never merges two existing clusters.** Re-clustering on arrival lets
+  today's issue silently rewrite last month's groupings.
+- **A cassette miss fails loudly.** Returning nothing would let a pipeline that asks
+  different questions still pass CI, measuring the cassette instead of the code.

@@ -69,14 +69,34 @@ def stratified_sample(
     return chosen[:target]
 
 
-def assign_splits(issues: list[EvalIssue], *, dev_share: float = 0.3, salt: str = "split") -> None:
-    """Mark a dev slice in place.
+def assign_splits(
+    issues: list[EvalIssue],
+    *,
+    dev_share: float = 0.3,
+    salt: str = "split",
+    pairs: list | None = None,
+) -> None:
+    """Mark a dev slice in place, splitting by duplicate cluster rather than by issue.
 
-    The scorer for §07's duplicate model is fitted on dev and reported on test; without
-    a split the pairwise scorer's threshold is tuned on the same pairs that certify it.
+    The scorer is fitted on dev and reported on test; without a split its threshold is
+    tuned on the pairs that certify it. But splitting per issue shreds the pair set: a
+    duplicate pair whose two issues land on opposite sides belongs to neither split and
+    has to be dropped. On a real corpus that discarded 84 of 195 labelled pairs.
+
+    Clusters are the unit instead, so every member of a duplicate group shares a split
+    and no pair straddles the boundary.
     """
+    cluster_of: dict[str, str] = {}
+    if pairs:
+        from patchwork.eval.corpus import cluster_map
+
+        cluster_of = cluster_map(pairs)
+
     for issue in issues:
-        digest = _stable_rank(issue, salt)
+        # Hash the cluster when the issue belongs to one, so the whole group moves
+        # together; otherwise the issue is its own unit.
+        unit = cluster_of.get(issue.key, issue.key)
+        digest = hashlib.sha256(f"{salt}:{unit}".encode()).hexdigest()
         issue.split = "dev" if int(digest[:8], 16) / 0xFFFFFFFF < dev_share else "test"
 
 

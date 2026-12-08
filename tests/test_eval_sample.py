@@ -162,3 +162,55 @@ def test_confirmed_positives_are_still_excluded_from_negatives():
     b = issue(2, "upload", title="upload retry timeout hangs")
     positives = [DupPair("acme/widgets", 1, 2, True, "maintainer")]
     assert build_hard_negatives([a, b], positives, min_shared=2) == []
+
+
+# -- splitting by cluster ------------------------------------------------------------
+
+
+def test_a_duplicate_cluster_is_never_split_across_dev_and_test():
+    """Regression: splitting per issue discarded 84 of 195 labelled pairs on a real
+    corpus, because a pair whose endpoints straddle the boundary belongs to neither."""
+    from patchwork.eval.corpus import DupPair
+
+    pop = population()
+    pairs = [
+        DupPair("acme/widgets", pop[0].number, pop[1].number, True, "maintainer"),
+        DupPair("acme/widgets", pop[1].number, pop[2].number, True, "maintainer"),
+        DupPair("acme/widgets", pop[5].number, pop[6].number, True, "maintainer"),
+    ]
+    assign_splits(pop, dev_share=0.5, pairs=pairs)
+    by_number = {i.number: i for i in pop}
+
+    for pair in pairs:
+        assert by_number[pair.a].split == by_number[pair.b].split
+
+
+def test_transitive_cluster_members_all_land_together():
+    from patchwork.eval.corpus import DupPair
+
+    pop = population()
+    chain = [
+        DupPair("acme/widgets", pop[0].number, pop[1].number, True, "maintainer"),
+        DupPair("acme/widgets", pop[1].number, pop[2].number, True, "maintainer"),
+        DupPair("acme/widgets", pop[2].number, pop[3].number, True, "maintainer"),
+    ]
+    assign_splits(pop, dev_share=0.5, pairs=chain)
+    assert len({pop[i].split for i in range(4)}) == 1
+
+
+def test_a_negative_pair_does_not_bind_two_issues_to_one_split():
+    from patchwork.eval.corpus import DupPair
+
+    pop = population()
+    negatives = [DupPair("acme/widgets", pop[0].number, pop[1].number, False, "hard_negative")]
+    assign_splits(pop, dev_share=0.5, pairs=negatives)
+    # Nothing to preserve: these are not the same issue, so they may land either side.
+    assert {pop[0].split, pop[1].split} <= {"dev", "test"}
+
+
+def test_splitting_without_pairs_still_works_and_stays_stable():
+    pop = population()
+    assign_splits(pop, dev_share=0.3)
+    first = {i.key: i.split for i in pop}
+    assign_splits(pop, dev_share=0.3)
+    assert {i.key: i.split for i in pop} == first

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 
 from patchwork.pipeline.contract import Claim, Evidence, TriageReport, Verification
-from patchwork.tools import ToolContext, registry
+from patchwork.tools import ToolContext
 
 WHITESPACE = re.compile(r"\s+")
 # A model may quote a span with different indentation or wrapping; that is a formatting
@@ -32,14 +32,13 @@ def excerpt_is_present(excerpt: str, source: str) -> bool:
 
 
 def verify_evidence(ctx: ToolContext, evidence: Evidence) -> bool:
-    result = registry.call(
+    result = ctx.call(
         "read_file",
         {
             "path": evidence.path,
             "start_line": evidence.start_line,
             "end_line": evidence.end_line,
         },
-        ctx,
     )
     if not result.ok or not result.output:
         return False

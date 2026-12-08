@@ -27,6 +27,7 @@ from patchwork.eval.corpus import (
 from patchwork.eval.github import GitHub, HttpTransport, RateLimited
 from patchwork.eval.mine import (
     co_fixed_pairs,
+    mine_duplicates,
     mine_fix_links,
     mine_issues,
     positive_pairs,
@@ -79,6 +80,21 @@ def cmd_mine(args: argparse.Namespace) -> int:
             )
             print(f"{repo}: {len(issues)} closed issues mined", file=sys.stderr)
             mined.extend(issues)
+
+            if args.duplicates:
+                known = {i.number for i in issues}
+                extra = [
+                    i
+                    for i in mine_duplicates(
+                        github, repo, fix_links=links, label_map=label_map.get(repo, {})
+                    )
+                    if i.number not in known
+                ]
+                print(
+                    f"{repo}: {len(extra)} further issues from the duplicate search",
+                    file=sys.stderr,
+                )
+                mined.extend(extra)
     except RateLimited as exc:
         print(f"stopped early: {exc}", file=sys.stderr)
         if not mined:
@@ -102,7 +118,6 @@ def cmd_build(args: argparse.Namespace) -> int:
     chosen = stratified_sample(
         mined, target=args.target, require_fix_files=not args.allow_unfixed
     )
-    assign_splits(chosen, dev_share=args.dev_share)
 
     positives = positive_pairs(mined)
     # Any two issues closed by the same PR are at least doubtful, whatever its size.
@@ -117,6 +132,10 @@ def cmd_build(args: argparse.Namespace) -> int:
     kept_positives = [
         p for p in positives if (p.repo, p.a) in chosen_numbers and (p.repo, p.b) in chosen_numbers
     ]
+    # Splits are assigned after the positives are known, so whole duplicate clusters
+    # move together and no labelled pair straddles the boundary.
+    assign_splits(chosen, dev_share=args.dev_share, pairs=kept_positives)
+
     negatives = build_hard_negatives(
         chosen, kept_positives + shared_pr, per_component=args.negatives
     )
@@ -218,6 +237,11 @@ def build_parser() -> argparse.ArgumentParser:
     mine.add_argument("--pull-limit", type=int, default=None)
     mine.add_argument("--issue-limit", type=int, default=None)
     mine.add_argument("--label-map", default=None, help="JSON: {repo: {label: component}}")
+    mine.add_argument(
+        "--duplicates",
+        action="store_true",
+        help="also search for issues maintainers marked as duplicates, and their canonicals",
+    )
     mine.add_argument(
         "--no-timeline",
         action="store_true",

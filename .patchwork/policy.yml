@@ -1,0 +1,28 @@
+# .patchwork/policy.yml -- what Patchwork may do in this repository.
+#
+# autonomy: silent | comment | label | full
+#   silent  nothing is written; every action stays a proposal for a maintainer
+#   comment Patchwork may post its triage comment
+#   label   ... and apply labels
+#   full    ... and link duplicates and assign reviewers
+#
+# Patchwork never closes an issue at any level.
+autonomy: comment
+
+# Labels it must never apply, whatever it concludes.
+protected_labels:
+  - security
+  - breaking-change
+
+# If set, the only labels it may apply. Omit to allow any unprotected label.
+allowed_labels: []
+
+# Paths read_file must refuse, on top of the always-denied credential-shaped ones.
+path_denylist:
+  - "^infra/"
+
+# Sandboxed reproduction. Off unless this repo turns it on.
+allow_exec: false
+
+# Ceiling on writes for one issue in one run.
+max_writes_per_issue: 3

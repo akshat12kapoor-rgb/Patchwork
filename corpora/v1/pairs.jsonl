@@ -1,0 +1,195 @@
+{"a": 18894, "b": 18965, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 19703, "b": 21026, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 21096, "b": 21156, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 25740, "b": 25742, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 24547, "b": 26534, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 27345, "b": 27852, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 27976, "b": 27978, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 28231, "b": 28260, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 28414, "b": 28859, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 28010, "b": 28655, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 31958, "b": 34877, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 31105, "b": 32800, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 34723, "b": 36884, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 36843, "b": 37379, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 17661, "b": 38898, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 33827, "b": 39137, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 40587, "b": 49187, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 38099, "b": 41195, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 33600, "b": 41578, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 41516, "b": 41673, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 43356, "b": 43375, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 46874, "b": 47121, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 47398, "b": 56750, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 47767, "b": 47770, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 50583, "b": 54603, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 54717, "b": 71721, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 55024, "b": 55069, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 55182, "b": 55211, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 56120, "b": 56155, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 24464, "b": 56315, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 51422, "b": 56364, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 56025, "b": 56500, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 56541, "b": 56750, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 56691, "b": 56750, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 55841, "b": 57555, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 58226, "b": 71721, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 58679, "b": 58777, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 59474, "b": 61390, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 58928, "b": 60069, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 56192, "b": 63703, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 61850, "b": 66695, "label": true, "note": "", "repo": "apache/airflow", "source": "maintainer"}
+{"a": 889, "b": 930, "label": true, "note": "", "repo": "pydantic/pydantic", "source": "maintainer"}
+{"a": 8071, "b": 9348, "label": true, "note": "", "repo": "pydantic/pydantic", "source": "maintainer"}
+{"a": 11025, "b": 11882, "label": true, "note": "", "repo": "pydantic/pydantic", "source": "maintainer"}
+{"a": 11576, "b": 12177, "label": true, "note": "", "repo": "pydantic/pydantic", "source": "maintainer"}
+{"a": 12011, "b": 12429, "label": true, "note": "", "repo": "pydantic/pydantic", "source": "maintainer"}
+{"a": 11363, "b": 12619, "label": true, "note": "", "repo": "pydantic/pydantic", "source": "maintainer"}
+{"a": 34239, "b": 35021, "label": true, "note": "both closed by PR #78196", "repo": "apache/airflow", "source": "co_fixed"}
+{"a": 13017, "b": 13089, "label": true, "note": "both closed by PR #13672", "repo": "pydantic/pydantic", "source": "co_fixed"}
+{"a": 29330, "b": 29331, "label": false, "note": "aip-52: 3 shared terms, similarity 0.39", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56120, "b": 59279, "label": false, "note": "api: 11 shared terms, similarity 0.23", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56025, "b": 56120, "label": false, "note": "api: 11 shared terms, similarity 0.19", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56120, "b": 57864, "label": false, "note": "api: 11 shared terms, similarity 0.18", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56025, "b": 57864, "label": false, "note": "api: 10 shared terms, similarity 0.15", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56025, "b": 59279, "label": false, "note": "api: 9 shared terms, similarity 0.15", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 57864, "b": 59279, "label": false, "note": "api: 9 shared terms, similarity 0.15", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 51819, "b": 52692, "label": false, "note": "api: 4 shared terms, similarity 0.10", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 52692, "b": 57864, "label": false, "note": "api: 4 shared terms, similarity 0.09", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 51819, "b": 59279, "label": false, "note": "api: 4 shared terms, similarity 0.09", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 51819, "b": 56120, "label": false, "note": "api: 4 shared terms, similarity 0.08", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 52692, "b": 76683, "label": false, "note": "api: 3 shared terms, similarity 0.08", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 52692, "b": 56025, "label": false, "note": "api: 4 shared terms, similarity 0.08", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56192, "b": 61390, "label": false, "note": "core: 17 shared terms, similarity 0.53", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 28231, "b": 51962, "label": false, "note": "core: 18 shared terms, similarity 0.50", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 51962, "b": 61850, "label": false, "note": "core: 14 shared terms, similarity 0.30", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 50890, "b": 61849, "label": false, "note": "core: 12 shared terms, similarity 0.28", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 40321, "b": 61849, "label": false, "note": "core: 11 shared terms, similarity 0.28", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 40321, "b": 50890, "label": false, "note": "core: 12 shared terms, similarity 0.28", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 64649, "b": 65482, "label": false, "note": "core: 12 shared terms, similarity 0.26", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 28231, "b": 61850, "label": false, "note": "core: 11 shared terms, similarity 0.26", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 24338, "b": 24547, "label": false, "note": "core: 11 shared terms, similarity 0.24", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 65482, "b": 67271, "label": false, "note": "core: 11 shared terms, similarity 0.24", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 55211, "b": 61849, "label": false, "note": "core: 10 shared terms, similarity 0.24", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 33600, "b": 40321, "label": false, "note": "core: 10 shared terms, similarity 0.23", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 18554, "b": 19703, "label": false, "note": "full-tests-needed: 2 shared terms, similarity 0.05", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 55069, "b": 56015, "label": false, "note": "helm-chart: 16 shared terms, similarity 0.39", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 69571, "b": 74584, "label": false, "note": "helm-chart: 13 shared terms, similarity 0.29", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56015, "b": 60169, "label": false, "note": "helm-chart: 11 shared terms, similarity 0.28", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 55069, "b": 60169, "label": false, "note": "helm-chart: 11 shared terms, similarity 0.24", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 60169, "b": 65589, "label": false, "note": "helm-chart: 9 shared terms, similarity 0.23", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 65589, "b": 74265, "label": false, "note": "helm-chart: 11 shared terms, similarity 0.23", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 74265, "b": 74584, "label": false, "note": "helm-chart: 11 shared terms, similarity 0.21", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 69571, "b": 74850, "label": false, "note": "helm-chart: 10 shared terms, similarity 0.21", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 74584, "b": 74850, "label": false, "note": "helm-chart: 10 shared terms, similarity 0.21", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 61037, "b": 65589, "label": false, "note": "helm-chart: 8 shared terms, similarity 0.21", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 56015, "b": 69571, "label": false, "note": "helm-chart: 9 shared terms, similarity 0.21", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 65589, "b": 69571, "label": false, "note": "helm-chart: 10 shared terms, similarity 0.20", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 70317, "b": 71721, "label": false, "note": "logging: 9 shared terms, similarity 0.16", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 31105, "b": 71721, "label": false, "note": "logging: 7 shared terms, similarity 0.12", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 31105, "b": 57158, "label": false, "note": "logging: 4 shared terms, similarity 0.10", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 57158, "b": 70317, "label": false, "note": "logging: 4 shared terms, similarity 0.10", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 54603, "b": 70317, "label": false, "note": "logging: 5 shared terms, similarity 0.09", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 31105, "b": 70317, "label": false, "note": "logging: 5 shared terms, similarity 0.08", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 54603, "b": 71721, "label": false, "note": "logging: 5 shared terms, similarity 0.08", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 57158, "b": 71721, "label": false, "note": "logging: 3 shared terms, similarity 0.06", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 31105, "b": 54603, "label": false, "note": "logging: 4 shared terms, similarity 0.06", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 54603, "b": 57158, "label": false, "note": "logging: 2 shared terms, similarity 0.03", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 69984, "b": 72110, "label": false, "note": "metrics: 12 shared terms, similarity 0.25", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 69004, "b": 69984, "label": false, "note": "metrics: 3 shared terms, similarity 0.05", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 69004, "b": 72110, "label": false, "note": "metrics: 2 shared terms, similarity 0.04", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 11882, "b": 73117, "label": false, "note": "provider:cncf-kubernetes: 4 shared terms, similarity 0.09", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 55841, "b": 76331, "label": false, "note": "providers: 13 shared terms, similarity 0.36", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 75315, "b": 76590, "label": false, "note": "providers: 11 shared terms, similarity 0.29", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 68279, "b": 76590, "label": false, "note": "providers: 10 shared terms, similarity 0.22", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 75315, "b": 76554, "label": false, "note": "providers: 9 shared terms, similarity 0.20", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 76554, "b": 76590, "label": false, "note": "providers: 9 shared terms, similarity 0.20", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 68279, "b": 75315, "label": false, "note": "providers: 9 shared terms, similarity 0.19", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 55841, "b": 76851, "label": false, "note": "providers: 8 shared terms, similarity 0.19", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 27976, "b": 55841, "label": false, "note": "providers: 6 shared terms, similarity 0.18", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 76331, "b": 76851, "label": false, "note": "providers: 8 shared terms, similarity 0.17", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 27976, "b": 76851, "label": false, "note": "providers: 6 shared terms, similarity 0.16", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 27976, "b": 76331, "label": false, "note": "providers: 6 shared terms, similarity 0.16", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 68279, "b": 76554, "label": false, "note": "providers: 8 shared terms, similarity 0.15", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 14924, "b": 34877, "label": false, "note": "scheduler: 8 shared terms, similarity 0.17", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 34877, "b": 77237, "label": false, "note": "scheduler: 7 shared terms, similarity 0.12", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 14924, "b": 77237, "label": false, "note": "scheduler: 5 shared terms, similarity 0.08", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 23833, "b": 64609, "label": false, "note": "serialization: 5 shared terms, similarity 0.10", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 51422, "b": 77875, "label": false, "note": "task-sdk: 7 shared terms, similarity 0.14", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 76805, "b": 77411, "label": false, "note": "testing-status: 30 shared terms, similarity 1.00", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 76568, "b": 77411, "label": false, "note": "testing-status: 30 shared terms, similarity 1.00", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 76568, "b": 76805, "label": false, "note": "testing-status: 30 shared terms, similarity 1.00", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 77344, "b": 77411, "label": false, "note": "testing-status: 11 shared terms, similarity 0.33", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 76805, "b": 77344, "label": false, "note": "testing-status: 11 shared terms, similarity 0.33", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 76568, "b": 77344, "label": false, "note": "testing-status: 11 shared terms, similarity 0.33", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 61984, "b": 61996, "label": false, "note": "translations: 5 shared terms, similarity 0.20", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 58928, "b": 63715, "label": false, "note": "ui: 16 shared terms, similarity 0.37", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 63715, "b": 66472, "label": false, "note": "ui: 12 shared terms, similarity 0.28", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 58928, "b": 66472, "label": false, "note": "ui: 10 shared terms, similarity 0.28", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 42524, "b": 63715, "label": false, "note": "ui: 14 shared terms, similarity 0.26", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 42524, "b": 58928, "label": false, "note": "ui: 12 shared terms, similarity 0.25", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 42524, "b": 43356, "label": false, "note": "ui: 11 shared terms, similarity 0.23", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 36843, "b": 42524, "label": false, "note": "ui: 11 shared terms, similarity 0.21", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 36843, "b": 43356, "label": false, "note": "ui: 9 shared terms, similarity 0.21", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 36843, "b": 58928, "label": false, "note": "ui: 9 shared terms, similarity 0.20", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 43356, "b": 63715, "label": false, "note": "ui: 10 shared terms, similarity 0.19", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 34723, "b": 76838, "label": false, "note": "ui: 9 shared terms, similarity 0.19", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 36843, "b": 63715, "label": false, "note": "ui: 10 shared terms, similarity 0.18", "repo": "apache/airflow", "source": "hard_negative"}
+{"a": 7374, "b": 12201, "label": false, "note": "great-writeup: 13 shared terms, similarity 0.38", "repo": "prefecthq/prefect", "source": "hard_negative"}
+{"a": 7458, "b": 13268, "label": false, "note": "ui: 14 shared terms, similarity 0.34", "repo": "prefecthq/prefect", "source": "hard_negative"}
+{"a": 7458, "b": 18769, "label": false, "note": "ui: 4 shared terms, similarity 0.10", "repo": "prefecthq/prefect", "source": "hard_negative"}
+{"a": 13268, "b": 18769, "label": false, "note": "ui: 2 shared terms, similarity 0.04", "repo": "prefecthq/prefect", "source": "hard_negative"}
+{"a": 11576, "b": 13704, "label": false, "note": "annotations: 10 shared terms, similarity 0.22", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11576, "b": 12610, "label": false, "note": "annotations: 8 shared terms, similarity 0.19", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 12610, "b": 13704, "label": false, "note": "annotations: 8 shared terms, similarity 0.16", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 1268, "b": 1423, "label": false, "note": "change: 2 shared terms, similarity 0.05", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11223, "b": 11363, "label": false, "note": "generics: 9 shared terms, similarity 0.23", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 8071, "b": 11363, "label": false, "note": "generics: 9 shared terms, similarity 0.21", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 8071, "b": 11223, "label": false, "note": "generics: 8 shared terms, similarity 0.18", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11223, "b": 14021, "label": false, "note": "generics: 6 shared terms, similarity 0.16", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11223, "b": 12011, "label": false, "note": "generics: 6 shared terms, similarity 0.16", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 8071, "b": 14021, "label": false, "note": "generics: 6 shared terms, similarity 0.13", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11363, "b": 14021, "label": false, "note": "generics: 5 shared terms, similarity 0.13", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11363, "b": 12011, "label": false, "note": "generics: 5 shared terms, similarity 0.11", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 8071, "b": 12011, "label": false, "note": "generics: 5 shared terms, similarity 0.10", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 12011, "b": 14021, "label": false, "note": "generics: 2 shared terms, similarity 0.05", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13716, "b": 13993, "label": false, "note": "json-schema: 16 shared terms, similarity 0.45", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13713, "b": 13716, "label": false, "note": "json-schema: 15 shared terms, similarity 0.43", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13713, "b": 13993, "label": false, "note": "json-schema: 11 shared terms, similarity 0.32", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13675, "b": 13713, "label": false, "note": "json-schema: 9 shared terms, similarity 0.31", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13675, "b": 13716, "label": false, "note": "json-schema: 8 shared terms, similarity 0.23", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13845, "b": 13993, "label": false, "note": "json-schema: 10 shared terms, similarity 0.23", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11922, "b": 13993, "label": false, "note": "json-schema: 10 shared terms, similarity 0.23", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11922, "b": 13716, "label": false, "note": "json-schema: 10 shared terms, similarity 0.21", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11922, "b": 13713, "label": false, "note": "json-schema: 9 shared terms, similarity 0.21", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13675, "b": 13993, "label": false, "note": "json-schema: 6 shared terms, similarity 0.20", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13840, "b": 13993, "label": false, "note": "json-schema: 9 shared terms, similarity 0.19", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11922, "b": 13840, "label": false, "note": "json-schema: 9 shared terms, similarity 0.19", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 9102, "b": 12374, "label": false, "note": "meta: 4 shared terms, similarity 0.11", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11025, "b": 11454, "label": false, "note": "mypy-plugin: 12 shared terms, similarity 0.34", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11025, "b": 11329, "label": false, "note": "mypy-plugin: 8 shared terms, similarity 0.19", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11329, "b": 11454, "label": false, "note": "mypy-plugin: 8 shared terms, similarity 0.18", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13927, "b": 13985, "label": false, "note": "performance: 23 shared terms, similarity 0.56", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13925, "b": 13985, "label": false, "note": "performance: 22 shared terms, similarity 0.53", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13985, "b": 14479, "label": false, "note": "performance: 22 shared terms, similarity 0.52", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13925, "b": 13927, "label": false, "note": "performance: 23 shared terms, similarity 0.49", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13927, "b": 14479, "label": false, "note": "performance: 22 shared terms, similarity 0.47", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13925, "b": 14479, "label": false, "note": "performance: 22 shared terms, similarity 0.46", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13985, "b": 14146, "label": false, "note": "performance: 7 shared terms, similarity 0.14", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 7897, "b": 14146, "label": false, "note": "performance: 6 shared terms, similarity 0.11", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 14073, "b": 14146, "label": false, "note": "performance: 5 shared terms, similarity 0.10", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 7897, "b": 13927, "label": false, "note": "performance: 5 shared terms, similarity 0.10", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 7897, "b": 14479, "label": false, "note": "performance: 5 shared terms, similarity 0.10", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13681, "b": 14073, "label": false, "note": "performance: 5 shared terms, similarity 0.09", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 1157, "b": 7713, "label": false, "note": "serialization: 6 shared terms, similarity 0.20", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 7713, "b": 11862, "label": false, "note": "serialization: 7 shared terms, similarity 0.17", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 935, "b": 11862, "label": false, "note": "serialization: 6 shared terms, similarity 0.16", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 935, "b": 1157, "label": false, "note": "serialization: 4 shared terms, similarity 0.09", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 1157, "b": 11862, "label": false, "note": "serialization: 3 shared terms, similarity 0.07", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 11119, "b": 11709, "label": false, "note": "v3: 5 shared terms, similarity 0.11", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 13601, "b": 13661, "label": false, "note": "validators-serializers: 12 shared terms, similarity 0.29", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 9204, "b": 13661, "label": false, "note": "validators-serializers: 9 shared terms, similarity 0.23", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 12085, "b": 13661, "label": false, "note": "validators-serializers: 9 shared terms, similarity 0.22", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 9204, "b": 13601, "label": false, "note": "validators-serializers: 9 shared terms, similarity 0.22", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 9204, "b": 12085, "label": false, "note": "validators-serializers: 8 shared terms, similarity 0.20", "repo": "pydantic/pydantic", "source": "hard_negative"}
+{"a": 12085, "b": 13601, "label": false, "note": "validators-serializers: 7 shared terms, similarity 0.15", "repo": "pydantic/pydantic", "source": "hard_negative"}

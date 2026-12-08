@@ -128,6 +128,13 @@ class ToolContext:
     budget: Budget = field(default_factory=Budget)
     run_id: int | None = None
     scopes: frozenset[str] = frozenset({"repo:read"})
+    # A stand-in for the live registry: a recorded cassette (M6) replays through the
+    # same call sites, so determinism costs the pipeline no special-casing.
+    registry: Any | None = None
+
+    def call(self, name: str, args: dict[str, Any]) -> ToolResult:
+        """Route a call through this context's registry, live or recorded."""
+        return (self.registry or registry).call(name, args, self)
 
 
 @dataclass(frozen=True)
@@ -167,6 +174,9 @@ class Registry:
             raise ToolError(
                 ErrorClass.not_found, f"no tool named {name!r}", available=sorted(self._tools)
             ) from None
+
+    def specs(self) -> list[ToolSpec]:
+        return sorted(self._tools.values(), key=lambda s: s.name)
 
     def catalog(self) -> list[dict[str, Any]]:
         return [

@@ -177,3 +177,58 @@ def test_render_names_the_blocking_gate():
     text = metrics.render(metrics.evaluate_gates(_report(dedup__precision=0.5)))
     assert "BLOCKED" in text
     assert "dedup.precision" in text
+
+
+# -- how the operating point is chosen -----------------------------------------------
+
+
+def _separable():
+    """Negatives up to 0.60, positives from 0.62. The gap is where a threshold belongs."""
+    gold, scores = {}, {}
+    for i, s in enumerate([0.10, 0.30, 0.50, 0.60]):
+        gold[(1, i)] = False
+        scores[(1, i)] = s
+    for i, s in enumerate([0.62, 0.80, 0.95], start=10):
+        gold[(1, i)] = True
+        scores[(1, i)] = s
+    return gold, scores
+
+
+def test_the_margin_estimator_sits_in_the_gap_between_the_classes():
+    """The recall-maximizing threshold lands on an observed score, so a new pair just
+    either side of it flips the decision. The margin choice sits in the gap.
+
+    Note it can be above or below the recall choice depending on how the scores are
+    spaced -- the property that holds is distance from the nearest observed score, not
+    direction.
+    """
+    gold, scores = _separable()
+    fragile, _ = metrics.threshold_for_precision(gold, scores, prefer="recall")
+    robust, _ = metrics.threshold_for_precision(gold, scores, prefer="margin")
+    observed = set(scores.values())
+
+    assert 0.60 < robust < 0.62  # strictly inside the gap
+    nearest = lambda t: min(abs(t - s) for s in observed)  # noqa: E731
+    assert nearest(robust) > nearest(fragile)
+
+
+def test_both_estimators_clear_the_gate_they_were_asked_for():
+    gold, scores = _separable()
+    for mode in ("recall", "margin"):
+        _, result = metrics.threshold_for_precision(
+            gold, scores, target_precision=0.95, prefer=mode
+        )
+        assert result["precision"] >= 0.95
+
+
+def test_margin_does_not_trade_away_recall_that_was_already_safe():
+    gold, scores = _separable()
+    _, fragile = metrics.threshold_for_precision(gold, scores, prefer="recall")
+    _, robust = metrics.threshold_for_precision(gold, scores, prefer="margin")
+    assert robust["recall"] == fragile["recall"]
+
+
+def test_an_unreachable_gate_returns_a_threshold_that_links_nothing():
+    gold = {(1, 2): False}
+    _, result = metrics.threshold_for_precision(gold, {(1, 2): 1.0}, target_precision=0.95)
+    assert result["recall"] == 0.0

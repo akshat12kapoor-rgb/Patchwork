@@ -288,7 +288,7 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
 <main class="doc">
 
   <header class="masthead">
-    <p class="eyebrow">System design &middot; v0.4 &middot; M0&ndash;M3 built</p>
+    <p class="eyebrow">System design &middot; v0.5 &middot; M0&ndash;M6 built</p>
     <h1>Patchwork <span>/ GitHub triage agent</span></h1>
     <p class="deck">Ingests issues, searches the repository, reads the code, groups duplicates, and returns a reproducible bug summary that cites real file spans at a pinned commit.</p>
   </header>
@@ -298,6 +298,7 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
     <div><b>Surface</b><span>GitHub App, one install per org</span></div>
     <div><b>Unit of work</b><span>one run per issue event</span></div>
     <div><b>Default autonomy</b><span>propose, never auto-close</span></div>
+    <div><b>Status</b><span>M0&ndash;M6 built</span></div>
   </div>
 
   <section id="scope">
@@ -487,6 +488,10 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
       <li><strong>Run budget.</strong> Per-run caps on tool calls, writes, tokens, and wall clock, decremented in the registry. Exceeding one is a typed error the model sees, not a crash.</li>
     </ol>
     <p>Write tools do not execute inside the agent loop. They append an <code>actions</code> row; the gate applies policy after the run completes and the report validates. Below <code>autonomy: full</code>, the gate marks actions <code>proposed</code> and the report renders them as a checklist a maintainer clicks. Dry-run mode returns the exact payload that would have been sent, which is also how the eval asserts on writes without touching GitHub.</p>
+    <div class="note warn">
+      <b>GitHub has no idempotency header.</b> A POST that succeeds and then times out on the way back is indistinguishable from one that never landed, and retrying it double-posts on someone's issue. Every comment therefore carries a marker derived from its idempotency key, and the writer reads the issue's comments looking for that marker before posting &mdash; the second attempt finds its own first attempt and returns that comment. The database key stops a duplicate <em>proposal</em>; only the marker stops a duplicate <em>write</em>.
+    </div>
+    <p>The gate is replayable for the same reason the pipeline is: an action already <code>applied</code> is skipped, so re-running after a crash finishes the remainder instead of repeating the start. A write that errored stays <code>approved</code> rather than failed, because it may well have landed and the next pass will find its marker.</p>
 
     <h3>Retries that distinguish four failures</h3>
     <div class="tbl-wrap">
@@ -624,6 +629,14 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
     </div>
 
     <p>Union&ndash;find over accepted pairs maintains clusters. The canonical issue is the earliest open member with the most complete <code>IssueFacts</code> &mdash; explicitly not the most-commented one, which selects for argument rather than for a good report.</p>
+    <p>Two refinements came out of fitting it rather than describing it. A feature the training data held nearly constant has a tiny standard deviation, so an ordinary real value lands tens of deviations away and swamps the log-odds on its own &mdash; a pair matching on every signal that matters scored 0.00 because its title overlap was out of range. Standardized features are clamped, which is what makes the probability mean anything on inputs the fit never saw. And the persisted model is stored unrounded: rounding the standard deviations shifts every probability it produces, so the committed artifact would score differently from the model whose threshold was validated.</p>
+    <div class="note warn">
+      <b>Measured, and short of the gate.</b> On a corpus of 49 duplicate pairs and 146 hard negatives across three repositories, the fitted scorer reaches precision 0.762 on the held-out split at the operating point chosen on dev &mdash; the 0.95 hard block is not met, and CI is red because of it. The coefficients say why: the trace fingerprint the design leans on hardest weighs +0.48 because real duplicate pairs rarely carry a traceback in <em>both</em> members, leaving <code>title_trigram</code> at +1.25 to carry the model. The hard negatives are generated from lexical title and body overlap, so the scorer is being asked to beat adversarial negatives using the one signal they were built to defeat. The way out is the localization overlap &mdash; the only feature in the set independent of wording &mdash; which is flat zero until every corpus repo is indexed and every issue localized.
+    </div>
+    <p>How the threshold is chosen turned out to matter as much as the model. Taking the lowest threshold that clears the gate maximizes recall and lands on an observed score, so one new pair either side of it flips the decision; it moved precision on held-out data by three and a half points against taking the midpoint of the gap between the classes. The fragile estimator is still available, and is still the wrong default.</p>
+    <div class="note warn">
+      <b>Duplicates have to be searched for, not sampled.</b> Across 450 closed issues from three well-run repositories, six were marked duplicate &mdash; two usable pairs after sampling. Maintainers mark duplicates in two different ways and most repos use only one, so the miner queries both the <code>reason:duplicate</code> close state and a <code>duplicate</code> label, and pulls in the canonical each one points at: a duplicate whose partner is outside the corpus yields no pair at all.
+    </div>
   </section>
 
   <section id="report">
@@ -755,9 +768,9 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
           <tr><td>M1 &check;</td><td>Eval corpus: mine, sample, freeze, score, gates</td><td>there is a scoreboard before there is an agent</td></tr>
           <tr><td>M2 &check;</td><td>Index + <code>search_code</code> / <code>read_file</code> / <code>get_symbol</code></td><td>recall@5 on the localization set, retrieval-only</td></tr>
           <tr><td>M3 &check;</td><td>Stages S1&ndash;S5 read-only, report rendered to a dry-run comment</td><td>routing macro-F1; grounding rate at 1.00</td></tr>
-          <tr><td>M4</td><td>Dedup funnel, scorer fitted on M1 pairs</td><td>precision &ge; 0.95 at the link threshold</td></tr>
-          <tr><td>M5</td><td>Action gate, policy file, idempotent writes</td><td>no double-post under induced timeouts and replays</td></tr>
-          <tr><td>M6</td><td>MCP transport, cassette CI, nightly live run</td><td>same handlers under both transports; regressions caught</td></tr>
+          <tr><td>M4 &check;</td><td>Dedup funnel, scorer fitted on M1 pairs</td><td>precision &ge; 0.95 at the link threshold</td></tr>
+          <tr><td>M5 &check;</td><td>Action gate, policy file, idempotent writes</td><td>no double-post under induced timeouts and replays</td></tr>
+          <tr><td>M6 &check;</td><td>MCP transport, cassette CI, nightly live run</td><td>same handlers under both transports; regressions caught</td></tr>
         </tbody>
       </table>
     </div>
@@ -770,7 +783,7 @@ tr:last-child td{border-bottom:1px solid var(--rule-2)}
   </section>
 
   <div class="closer">
-    <span>Patchwork &mdash; system design v0.4</span>
+    <span>Patchwork &mdash; system design v0.5</span>
     <span>Python &middot; FastAPI &middot; PostgreSQL/pgvector &middot; MCP</span>
     <span>Comments welcome on &sect;07 thresholds and &sect;10 gates</span>
   </div>

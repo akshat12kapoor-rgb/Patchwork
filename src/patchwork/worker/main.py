@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 
 from patchwork.config import get_settings
 from patchwork.db import session_scope
+from patchwork.gate.apply import apply_actions
+from patchwork.gate.policy import DEFAULT_POLICY, PolicyError, RepoPolicy
 from patchwork.jobs.queue import complete, fail, lease, reap_expired_leases
 from patchwork.models import IndexSnapshot, Job, RunStatus, SnapshotStatus
 from patchwork.pipeline.run import TriageInput, run_triage
@@ -75,6 +77,7 @@ def handle_triage_issue(session: Session, job: Job) -> dict:
         )
         return {"run_id": run.id, "skipped": "no snapshot"}
 
+    policy = load_repo_policy(Path(settings.checkout_root) / repo)
     outcome = run_triage(
         session,
         TriageInput(
@@ -89,12 +92,44 @@ def handle_triage_issue(session: Session, job: Job) -> dict:
         ),
         run=run,
         max_tool_calls=settings.max_tool_calls,
+        policy=policy.to_tool_policy(),
+    )
+
+    # The gate runs here, after the report has validated -- never inside the loop.
+    # Without a writer configured it approves and leaves the writes for a maintainer.
+    decisions = apply_actions(
+        session,
+        run.id,
+        repo=repo,
+        issue=issue_number,
+        policy=policy,
+        writer=None,
     )
     return {
         "run_id": run.id,
         "claims": len(outcome.report.claims),
         "grounding": outcome.report.verification.grounding_rate,
+        "autonomy": policy.autonomy,
+        "actions": {d.kind: d.state for d in decisions},
     }
+
+
+def load_repo_policy(root: Path) -> RepoPolicy:
+    """Read `.patchwork/policy.yml` from the checkout, or fall back to the default.
+
+    A missing file means the repo never stated a preference, so the conservative
+    default applies. A *malformed* file is different: it is a repo that tried to say
+    something, and guessing would hand the agent authority it was not given -- so the
+    run falls back to the narrowest level and says why.
+    """
+    path = Path(root) / ".patchwork" / "policy.yml"
+    if not path.exists():
+        return DEFAULT_POLICY
+    try:
+        return RepoPolicy.parse(path.read_text(encoding="utf-8"), source=str(path))
+    except PolicyError as exc:
+        log.error("%s is unusable (%s); falling back to silent", path, exc)
+        return RepoPolicy(autonomy="silent", source=f"{path} (unreadable)")
 
 
 def handle_reindex_repo(session: Session, job: Job) -> dict:

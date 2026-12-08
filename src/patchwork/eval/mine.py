@@ -255,3 +255,58 @@ def co_fixed_pairs(issues: list[EvalIssue], *, max_files: int = 3) -> list[DupPa
                     )
                 )
     return pairs
+
+
+def mine_duplicates(
+    github: GitHub,
+    repo: str,
+    *,
+    fix_links: dict[int, FixLink] | None = None,
+    label_map: dict[str, str] | None = None,
+    limit: int = 200,
+) -> Iterator[EvalIssue]:
+    """Mine the duplicates a maintainer marked, plus the canonical each points to.
+
+    The canonical is pulled in explicitly: a duplicate whose partner is outside the
+    corpus yields no pair, so searching for duplicates without fetching what they
+    duplicate finds nothing usable.
+    """
+    fix_links = fix_links or {}
+    pending: dict[int, dict] = {}
+    canonicals: set[int] = set()
+
+    for raw in github.search_duplicates(repo, limit=limit):
+        number = raw["number"]
+        found = extract_duplicate_of(raw, github.issue_timeline(repo, number))
+        if not found:
+            continue
+        canonical, _ = found
+        pending[number] = {**raw, "_duplicate_of": canonical}
+        canonicals.add(canonical)
+
+    for number in sorted(canonicals - set(pending)):
+        try:
+            pending[number] = github.issue(repo, number)
+        except Exception:
+            continue
+
+    for number, raw in sorted(pending.items()):
+        raw_labels = [
+            label["name"] if isinstance(label, dict) else str(label)
+            for label in raw.get("labels", [])
+        ]
+        link = fix_links.get(number)
+        yield EvalIssue(
+            repo=repo,
+            number=number,
+            title=raw.get("title") or "",
+            body=raw.get("body") or "",
+            created_at=raw.get("created_at") or "",
+            closed_at=raw.get("closed_at"),
+            raw_labels=raw_labels,
+            component=derive_component(raw_labels, label_map),
+            fix_files=list(link.files) if link else [],
+            fix_links=[link] if link else [],
+            duplicate_of=raw.get("_duplicate_of"),
+            quality=assess_quality(raw.get("body") or ""),
+        )

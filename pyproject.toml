@@ -19,6 +19,8 @@ dependencies = [
     "tree-sitter-javascript>=0.23",
     "tree-sitter-go>=0.23",
     "anthropic>=1.0",
+    "pyyaml>=6.0",
+    "mcp>=1.0",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +34,7 @@ dev = [
 patchwork-api = "patchwork.api.app:run"
 patchwork-worker = "patchwork.worker.main:run"
 patchwork-eval = "patchwork.eval.cli:run"
+patchwork-mcp = "patchwork.mcp.server:run"
 
 [build-system]
 requires = ["setuptools>=68"]

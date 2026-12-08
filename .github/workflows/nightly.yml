@@ -1,0 +1,88 @@
+name: nightly
+
+# Cassette CI proves a change did not break the pipeline. It cannot prove the index
+# still answers the same way, because it replays recorded answers. This job runs the
+# same evaluation live: when the two disagree, the retrieval layer moved and the
+# cassettes need re-recording.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: patchwork
+          POSTGRES_PASSWORD: patchwork
+          POSTGRES_DB: patchwork
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U patchwork"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PATCHWORK_DATABASE_URL: postgresql+psycopg://patchwork:patchwork@localhost:5432/patchwork
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: extensions and migrations
+        run: |
+          PGPASSWORD=patchwork psql -h localhost -U patchwork -d patchwork \
+            -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+          alembic upgrade head
+
+      - name: check out each corpus repo at the commit the corpus is pinned to
+        run: |
+          python - <<'PY'
+          import json, pathlib, subprocess
+          sources = json.loads(pathlib.Path("corpora/v1/sources.json").read_text())
+          for repo, sha in sources.items():
+              root = pathlib.Path("checkouts") / repo
+              root.mkdir(parents=True, exist_ok=True)
+              run = lambda *a: subprocess.run(a, cwd=root, check=True)
+              run("git", "init", "-q")
+              run("git", "remote", "add", "origin", f"https://github.com/{repo}.git")
+              # A localization label means nothing against any other commit.
+              run("git", "fetch", "--depth", "1", "-q", "origin", sha)
+              run("git", "checkout", "-q", "FETCH_HEAD")
+              print(f"{repo} @ {sha[:12]}")
+          PY
+
+      - name: index each snapshot
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          from patchwork.db import session_scope
+          from patchwork.index.store import build_index
+          sources = json.loads(pathlib.Path("corpora/v1/sources.json").read_text())
+          ids = {}
+          with session_scope() as s:
+              for repo, sha in sources.items():
+                  snap = build_index(s, repo=repo, sha=sha,
+                                     root=pathlib.Path("checkouts") / repo)
+                  ids[repo] = snap.id
+                  print(f"{repo}: {snap.file_count} files, {snap.chunk_count} chunks")
+          pathlib.Path("snapshots.json").write_text(json.dumps(ids))
+          PY
+
+      - name: live retrieval evaluation
+        run: |
+          SNAP=$(python -c "import json;print(list(json.load(open('snapshots.json')).values())[0])")
+          REPO=$(python -c "import json;print(list(json.load(open('snapshots.json')).keys())[0])")
+          python scripts/localize_eval.py --snapshot "$SNAP" --repo "$REPO" \
+            --issues corpora/v1/issues.jsonl --out runs/nightly-retrieval.json
+          patchwork-eval score --corpus corpora/v1 \
+            --predictions runs/nightly-retrieval.json --split test || true
+
+      - name: upload the live numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-metrics
+          path: runs/
