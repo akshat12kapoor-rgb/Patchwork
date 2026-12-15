@@ -315,3 +315,8 @@ docs/design.html     system design
   today's issue silently rewrite last month's groupings.
 - **A cassette miss fails loudly.** Returning nothing would let a pipeline that asks
   different questions still pass CI, measuring the cassette instead of the code.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The GitHub issue text in `corpora/`
+belongs to its original authors and is not covered by it.
