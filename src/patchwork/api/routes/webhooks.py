@@ -71,6 +71,8 @@ async def github_webhook(
             kind=planned.kind,
             dedupe_key=planned.dedupe_key,
             payload=planned.payload,
+            # An edit must reach the job already waiting, or it triages the old text.
+            refresh=planned.kind == "triage_issue",
         )
         if job is None:
             # An active job already covers this key; the work will happen, once.

@@ -8,10 +8,21 @@ def issue_payload(action="opened", number=482, **issue_extra):
 
 
 def test_opened_issue_becomes_a_triage_job():
-    job = plan_job("issues", issue_payload())
+    job = plan_job("issues", issue_payload(title="Uploads hang", body="TimeoutError"))
     assert job is not None
     assert job.kind == "triage_issue"
-    assert job.payload == {"repo": "acme/widgets", "issue_number": 482, "trigger": "opened"}
+    assert job.payload == {
+        "repo": "acme/widgets",
+        "issue_number": 482,
+        "title": "Uploads hang",
+        "body": "TimeoutError",
+        "trigger": "opened",
+    }
+
+
+def test_issue_without_a_description_has_an_empty_body():
+    job = plan_job("issues", issue_payload(title="Uploads hang", body=None))
+    assert job.payload["body"] == ""
 
 
 def test_edits_share_the_dedupe_key_with_the_original():
@@ -29,8 +40,12 @@ def test_unhandled_issue_action_is_dropped():
 
 
 def test_human_comment_requeues_the_issue():
-    payload = {**issue_payload(action="created"), "sender": {"type": "User"}}
+    payload = {
+        **issue_payload(action="created", title="Uploads hang", body="TimeoutError"),
+        "sender": {"type": "User"},
+    }
     job = plan_job("issue_comment", payload)
+    assert (job.payload["title"], job.payload["body"]) == ("Uploads hang", "TimeoutError")
     assert job.dedupe_key == "triage_issue:acme/widgets#482"
     assert job.payload["trigger"] == "comment"
 

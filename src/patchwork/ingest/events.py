@@ -22,6 +22,20 @@ def repo_full_name(payload: dict[str, Any]) -> str | None:
     return (payload.get("repository") or {}).get("full_name")
 
 
+def _triage_payload(repo: str, issue: dict[str, Any], trigger: str) -> dict[str, Any]:
+    """What the worker needs to triage without calling GitHub back.
+
+    GitHub sends `"body": null` for an issue opened with an empty description.
+    """
+    return {
+        "repo": repo,
+        "issue_number": issue["number"],
+        "title": issue.get("title") or "",
+        "body": issue.get("body") or "",
+        "trigger": trigger,
+    }
+
+
 def plan_job(event: str, payload: dict[str, Any]) -> PlannedJob | None:
     action = payload.get("action")
     repo = repo_full_name(payload)
@@ -39,7 +53,7 @@ def plan_job(event: str, payload: dict[str, Any]) -> PlannedJob | None:
             # Keyed on the issue, not the delivery: five edits in a minute collapse to
             # one run against the final text.
             dedupe_key=f"triage_issue:{repo}#{number}",
-            payload={"repo": repo, "issue_number": number, "trigger": action},
+            payload=_triage_payload(repo, issue, action),
         )
 
     if event == "issue_comment" and action == "created":
@@ -51,7 +65,7 @@ def plan_job(event: str, payload: dict[str, Any]) -> PlannedJob | None:
         return PlannedJob(
             kind="triage_issue",
             dedupe_key=f"triage_issue:{repo}#{number}",
-            payload={"repo": repo, "issue_number": number, "trigger": "comment"},
+            payload=_triage_payload(repo, issue, "comment"),
         )
 
     if event == "push":
