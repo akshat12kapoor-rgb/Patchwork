@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import random
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, literal_column, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -57,27 +57,41 @@ def record_delivery(
     return session.execute(stmt).scalar_one_or_none() is not None
 
 
-def enqueue(session: Session, *, kind: str, dedupe_key: str, payload: dict) -> Job | None:
+def enqueue(
+    session: Session, *, kind: str, dedupe_key: str, payload: dict, refresh: bool = False
+) -> Job | None:
     """Enqueue unless an equivalent job is already pending or leased.
 
     Returns None when an active job already covers this key. The caller treats that as
     success: the work will happen, just not twice.
+
+    With `refresh`, the active job takes the new payload, so a queued issue is triaged
+    against its latest text. A run already in progress has read its payload and only
+    sees the change if it is retried.
     """
-    stmt = (
-        pg_insert(Job)
-        .values(kind=kind, dedupe_key=dedupe_key, payload=payload, run_after=func.now())
-        # Partial unique index: Postgres only infers it when the predicate is
-        # restated, so index_where must mirror uq_jobs_active_dedupe exactly.
-        .on_conflict_do_nothing(
-            index_elements=["dedupe_key"],
-            index_where=text("status IN ('pending','leased')"),
-        )
-        .returning(Job.id)
+    # Partial unique index: Postgres only infers it when the predicate is restated, so
+    # index_where must mirror uq_jobs_active_dedupe exactly.
+    conflict = {
+        "index_elements": ["dedupe_key"],
+        "index_where": text("status IN ('pending','leased')"),
+    }
+    insert = pg_insert(Job).values(
+        kind=kind, dedupe_key=dedupe_key, payload=payload, run_after=func.now()
     )
-    job_id = session.execute(stmt).scalar_one_or_none()
-    if job_id is None:
+    if refresh:
+        stmt = insert.on_conflict_do_update(
+            **conflict, set_={"payload": insert.excluded.payload, "updated_at": func.now()}
+        )
+    else:
+        stmt = insert.on_conflict_do_nothing(**conflict)
+
+    # xmax is 0 only on a freshly inserted row, which tells an insert from a refresh.
+    row = session.execute(
+        stmt.returning(Job.id, literal_column("(jobs.xmax = 0)").label("inserted"))
+    ).one_or_none()
+    if row is None or not row.inserted:
         return None
-    return session.get(Job, job_id)
+    return session.get(Job, row.id)
 
 
 def lease(session: Session, *, worker_id: str, limit: int = 1) -> list[Job]:

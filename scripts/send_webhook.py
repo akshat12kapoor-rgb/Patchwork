@@ -16,27 +16,28 @@ import uuid
 from patchwork.config import get_settings
 from patchwork.ingest.signature import compute_signature
 
+ISSUE_TEXT = {
+    "title": "Uploads hang forever on flaky wifi",
+    "body": (
+        "Client 2.4.1 on macOS 15.3.\n\n"
+        "```\nTraceback (most recent call last):\n"
+        '  File "src/upload/session.py", line 141, in send\n'
+        '  File "src/upload/retry.py", line 96, in _sleep_then_retry\n'
+        "TimeoutError: read timed out\n```\n"
+    ),
+}
+
 SAMPLES = {
     "issues.opened": lambda a: {
         "action": "opened",
         "repository": {"full_name": a.repo, "default_branch": "main", "id": 1},
-        "issue": {
-            "number": a.issue,
-            "title": "Uploads hang forever on flaky wifi",
-            "body": (
-                "Client 2.4.1 on macOS 15.3.\n\n"
-                "```\nTraceback (most recent call last):\n"
-                '  File "src/upload/session.py", line 141, in send\n'
-                '  File "src/upload/retry.py", line 96, in _sleep_then_retry\n'
-                "TimeoutError: read timed out\n```\n"
-            ),
-        },
+        "issue": {"number": a.issue, **ISSUE_TEXT},
         "sender": {"type": "User", "login": "reporter"},
     },
     "issue_comment.created": lambda a: {
         "action": "created",
         "repository": {"full_name": a.repo, "default_branch": "main", "id": 1},
-        "issue": {"number": a.issue},
+        "issue": {"number": a.issue, **ISSUE_TEXT},
         "comment": {"body": "Still happening on 2.4.2."},
         "sender": {"type": "User", "login": "reporter"},
     },

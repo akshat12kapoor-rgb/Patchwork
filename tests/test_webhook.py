@@ -6,6 +6,8 @@ from sqlalchemy import text
 
 from patchwork.api.app import create_app
 from patchwork.ingest.signature import compute_signature
+from patchwork.pipeline.run import run_triage
+from patchwork.worker import main as worker
 
 REPO = {"full_name": "acme/widgets", "default_branch": "main"}
 
@@ -27,8 +29,8 @@ def post(client, secret, payload, *, event="issues", delivery="d-1", sign=True):
     return client.post("/webhooks/github", content=body, headers=headers)
 
 
-def issue_event(number=482, action="opened"):
-    return {"action": action, "repository": REPO, "issue": {"number": number}}
+def issue_event(number=482, action="opened", **issue_extra):
+    return {"action": action, "repository": REPO, "issue": {"number": number, **issue_extra}}
 
 
 def test_unsigned_request_is_rejected_before_any_database_work(client, webhook_secret):
@@ -81,6 +83,34 @@ def test_rapid_edits_coalesce_onto_one_job(client, webhook_secret, bound_app_db,
     resp = post(client, webhook_secret, issue_event(action="edited"), delivery="d-2")
     assert resp.status_code == 202
     assert resp.json()["status"] == "coalesced"
+
+
+@pytest.mark.db
+def test_edit_replaces_the_text_of_the_queued_job(client, webhook_secret, bound_app_db, session):
+    post(client, webhook_secret, issue_event(title="Old", body="old"), delivery="d-1")
+    edit = issue_event(action="edited", title="New", body="new")
+    assert post(client, webhook_secret, edit, delivery="d-2").json()["status"] == "coalesced"
+
+    payloads = session.execute(text("SELECT payload FROM jobs")).scalars().all()
+    assert [(p["title"], p["body"]) for p in payloads] == [("New", "new")]
+
+
+@pytest.mark.db
+def test_worker_triages_the_text_from_the_webhook(
+    client, webhook_secret, bound_app_db, session, indexed, monkeypatch
+):
+    seen = []
+
+    def spy(session, inp, **kwargs):
+        seen.append((inp.title, inp.body))
+        return run_triage(session, inp, **kwargs)
+
+    monkeypatch.setattr(worker, "run_triage", spy)
+    post(client, webhook_secret, issue_event(title="Uploads hang", body="TimeoutError"))
+
+    assert worker.process_once("w-1") == 1
+    assert seen == [("Uploads hang", "TimeoutError")]
+    assert session.execute(text("SELECT status FROM jobs")).scalar_one() == "done"
 
 
 @pytest.mark.db
